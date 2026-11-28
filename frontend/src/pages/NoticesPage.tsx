@@ -5,13 +5,9 @@ import {
   Bell,
   Calendar,
   CheckCircle2,
-  Clock,
-  Filter,
   Globe,
-  GraduationCap,
   Plus,
   School,
-  Search,
   Send,
   Trash2,
   User,
@@ -38,6 +34,7 @@ import {
 } from "../components/ui";
 import {
   fmtDate,
+  initials,
   type ClassRow,
   type Notice,
   type NoticePayload,
@@ -160,7 +157,6 @@ export function NoticesPage() {
     setStudentSearch("");
   };
 
-  // Filter students for the dropdown based on studentSearch
   const filteredStudents = useMemo(() => {
     if (!studentSearch.trim()) return students;
     const q = studentSearch.toLowerCase();
@@ -168,14 +164,12 @@ export function NoticesPage() {
       (s) =>
         s.name.toLowerCase().includes(q) ||
         s.enrollmentNo.toLowerCase().includes(q) ||
-        s.className.toLowerCase().includes(q)
+        s.className.toLowerCase().includes(q),
     );
   }, [students, studentSearch]);
 
-  // Filter notices for display
   const filteredNotices = useMemo(() => {
     return notices.filter((n) => {
-      // Search matching
       if (query.trim()) {
         const q = query.toLowerCase();
         const matchesTitle = n.title.toLowerCase().includes(q);
@@ -188,7 +182,6 @@ export function NoticesPage() {
         }
       }
 
-      // Tab filtering
       if (activeTab === "URGENT") return n.priority === "URGENT";
       if (activeTab === "MINE") return n.postedById === user?.id;
       if (activeTab === "DIRECT") return n.targetType === "STUDENT";
@@ -225,25 +218,25 @@ export function NoticesPage() {
 
       {/* Tabs and Search Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100/80 rounded-xl border border-slate-200/80 overflow-x-auto">
+        <div className="flex items-center gap-1 p-1 bg-white rounded-xl border border-slate-200/90 overflow-x-auto">
           <button
             onClick={() => setActiveTab("ALL")}
             className={cn(
-              "px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all whitespace-nowrap",
+              "px-3 py-1.5 rounded-lg text-[12.5px] font-bold transition-all whitespace-nowrap cursor-pointer",
               activeTab === "ALL"
-                ? "bg-white text-night-900 shadow-sm"
-                : "text-slate-600 hover:text-night-900"
+                ? "bg-night-900 text-white shadow-xs"
+                : "text-slate-600 hover:text-night-900 hover:bg-slate-100",
             )}
           >
-            All Notices ({notices.length})
+            All ({notices.length})
           </button>
           <button
             onClick={() => setActiveTab("URGENT")}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all whitespace-nowrap",
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-bold transition-all whitespace-nowrap cursor-pointer",
               activeTab === "URGENT"
-                ? "bg-white text-bad-600 shadow-sm"
-                : "text-slate-600 hover:text-bad-600"
+                ? "bg-bad-600 text-white shadow-xs"
+                : "text-slate-600 hover:text-bad-600 hover:bg-bad-50",
             )}
           >
             <AlertCircle className="w-3.5 h-3.5" />
@@ -253,10 +246,10 @@ export function NoticesPage() {
             <button
               onClick={() => setActiveTab("DIRECT")}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all whitespace-nowrap",
+                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-bold transition-all whitespace-nowrap cursor-pointer",
                 activeTab === "DIRECT"
-                  ? "bg-white text-brand-600 shadow-sm"
-                  : "text-slate-600 hover:text-brand-600"
+                  ? "bg-brand-600 text-white shadow-xs"
+                  : "text-slate-600 hover:text-brand-600 hover:bg-brand-50",
               )}
             >
               <UserCheck className="w-3.5 h-3.5" />
@@ -268,10 +261,10 @@ export function NoticesPage() {
               <button
                 onClick={() => setActiveTab("MINE")}
                 className={cn(
-                  "px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all whitespace-nowrap",
+                  "px-3 py-1.5 rounded-lg text-[12.5px] font-bold transition-all whitespace-nowrap cursor-pointer",
                   activeTab === "MINE"
-                    ? "bg-white text-brand-600 shadow-sm"
-                    : "text-slate-600 hover:text-brand-600"
+                    ? "bg-brand-600 text-white shadow-xs"
+                    : "text-slate-600 hover:text-brand-600 hover:bg-brand-50",
                 )}
               >
                 Sent by Me ({notices.filter((n) => n.postedById === user?.id).length})
@@ -279,10 +272,10 @@ export function NoticesPage() {
               <button
                 onClick={() => setActiveTab("DIRECT")}
                 className={cn(
-                  "px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all whitespace-nowrap",
+                  "px-3 py-1.5 rounded-lg text-[12.5px] font-bold transition-all whitespace-nowrap cursor-pointer",
                   activeTab === "DIRECT"
-                    ? "bg-white text-night-900 shadow-sm"
-                    : "text-slate-600 hover:text-night-900"
+                    ? "bg-night-900 text-white shadow-xs"
+                    : "text-slate-600 hover:text-night-900 hover:bg-slate-100",
                 )}
               >
                 Student-Specific ({notices.filter((n) => n.targetType === "STUDENT").length})
@@ -292,10 +285,10 @@ export function NoticesPage() {
           <button
             onClick={() => setActiveTab("CLASS")}
             className={cn(
-              "px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all whitespace-nowrap",
+              "px-3 py-1.5 rounded-lg text-[12.5px] font-bold transition-all whitespace-nowrap cursor-pointer",
               activeTab === "CLASS"
-                ? "bg-white text-night-900 shadow-sm"
-                : "text-slate-600 hover:text-night-900"
+                ? "bg-night-900 text-white shadow-xs"
+                : "text-slate-600 hover:text-night-900 hover:bg-slate-100",
             )}
           >
             Class ({notices.filter((n) => n.targetType === "CLASS").length})
@@ -304,7 +297,7 @@ export function NoticesPage() {
 
         <div className="w-full sm:w-72">
           <SearchInput
-            placeholder="Search by title, author, class..."
+            placeholder="Search by title, author, class…"
             value={query}
             onChange={setQuery}
           />
@@ -317,33 +310,35 @@ export function NoticesPage() {
           <Spinner className="w-8 h-8 text-brand-600" />
         </div>
       ) : filteredNotices.length === 0 ? (
-        <EmptyState
-          icon={Bell}
-          title={query ? "No matching notices" : "No notices available"}
-          hint={
-            query
-              ? "Try adjusting your search or tab filters."
-              : canSendNotice
-              ? "Click 'Send Notice' to publish your first announcement or advisory."
-              : "Check back later for college and class announcements."
-          }
-          action={
-            canSendNotice && !query ? (
-              <Button
-                icon={Plus}
-                onClick={() => {
-                  resetForm();
-                  setModalOpen(true);
-                }}
-              >
-                Send Notice
-              </Button>
-            ) : undefined
-          }
-        />
+        <Card>
+          <EmptyState
+            icon={Bell}
+            title={query ? "No matching notices" : "No notices available"}
+            hint={
+              query
+                ? "Try adjusting your search or tab filters."
+                : canSendNotice
+                ? "Click 'Send Notice' to publish your first announcement or advisory."
+                : "Check back later for college and class announcements."
+            }
+            action={
+              canSendNotice && !query ? (
+                <Button
+                  icon={Plus}
+                  onClick={() => {
+                    resetForm();
+                    setModalOpen(true);
+                  }}
+                >
+                  Send Notice
+                </Button>
+              ) : undefined
+            }
+          />
+        </Card>
       ) : (
-        <div className="space-y-4">
-          {filteredNotices.map((n) => {
+        <div className="space-y-3.5">
+          {filteredNotices.map((n, i) => {
             const isAuthor = n.postedById === user?.id;
             const canDelete = isAdmin || isAuthor;
             const isDirectToStudent =
@@ -353,18 +348,19 @@ export function NoticesPage() {
               <Card
                 key={n.id}
                 className={cn(
-                  "p-5 transition-all duration-200 hover:shadow-md",
+                  "p-5 border-l-4 transition-all duration-200 hover:shadow-[0_12px_30px_-14px_rgba(15,20,46,0.18)] anim-fade-up",
                   isDirectToStudent
-                    ? "border-brand-300 ring-2 ring-brand-100 bg-brand-50/20"
+                    ? "border-l-ok-500 border-ok-200 bg-ok-50/20"
                     : n.priority === "URGENT"
-                    ? "border-bad-200 bg-bad-50/10"
-                    : ""
+                    ? "border-l-bad-500 border-bad-200 bg-bad-50/15"
+                    : n.targetType === "CLASS"
+                    ? "border-l-brand-500"
+                    : "border-l-night-700",
                 )}
               >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="space-y-2 flex-1">
+                <div className="flex items-start justify-between gap-4" style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}>
+                  <div className="space-y-2 flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      {/* Priority badge */}
                       {n.priority === "URGENT" ? (
                         <Badge tone="bad">
                           <AlertTriangle className="w-3 h-3" />
@@ -374,7 +370,6 @@ export function NoticesPage() {
                         <Badge tone="brand">ANNOUNCEMENT</Badge>
                       )}
 
-                      {/* Target badge */}
                       {n.targetType === "ALL" && (
                         <Badge tone="slate">
                           <Globe className="w-3 h-3 text-slate-500" />
@@ -405,7 +400,7 @@ export function NoticesPage() {
                       {n.title}
                     </h3>
 
-                    <p className="text-[14px] text-slate-700 leading-relaxed whitespace-pre-line">
+                    <p className="text-[14px] text-slate-600 leading-relaxed whitespace-pre-line">
                       {n.content}
                     </p>
                   </div>
@@ -413,7 +408,7 @@ export function NoticesPage() {
                   {canDelete && (
                     <button
                       onClick={() => setNoticeToDelete(n)}
-                      className="text-slate-400 hover:text-bad-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors shrink-0"
+                      className="text-slate-400 hover:text-bad-600 p-2 rounded-lg hover:bg-bad-50 transition-colors shrink-0 cursor-pointer"
                       title="Delete Notice"
                       aria-label="Delete Notice"
                     >
@@ -424,16 +419,14 @@ export function NoticesPage() {
 
                 <div className="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between text-[12px] text-slate-500 flex-wrap gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-slate-700 flex items-center gap-1">
-                      <GraduationCap className="w-3.5 h-3.5 text-slate-400" />
-                      {n.postedByName}
+                    <span className="grid place-items-center w-6.5 h-6.5 rounded-md bg-brand-50 text-brand-700 text-[10.5px] font-bold">
+                      {initials(n.postedByName)}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-slate-100 text-[10.5px] font-bold uppercase tracking-wider text-slate-600">
-                      {n.postedByRole}
-                    </span>
+                    <span className="font-bold text-slate-700">{n.postedByName}</span>
+                    <Badge tone="slate" className="text-[10px] py-0 uppercase">{n.postedByRole}</Badge>
                   </div>
 
-                  <div className="flex items-center gap-1 text-slate-400">
+                  <div className="flex items-center gap-1.5 text-slate-400 font-semibold">
                     <Calendar className="w-3.5 h-3.5" />
                     <span>{fmtDate(n.createdAt ? n.createdAt.slice(0, 10) : "")}</span>
                   </div>
@@ -476,9 +469,9 @@ export function NoticesPage() {
                     }
                   }}
                 >
-                  <option value="ALL">🌐 All Students & Staff</option>
-                  <option value="CLASS">🏫 Specific Class</option>
-                  <option value="STUDENT">👤 Specific Student</option>
+                  <option value="ALL">All Students & Staff</option>
+                  <option value="CLASS">Specific Class</option>
+                  <option value="STUDENT">Specific Student</option>
                 </Select>
               </Field>
 
@@ -488,12 +481,11 @@ export function NoticesPage() {
                   onChange={(e) => setPriority(e.target.value as "NORMAL" | "URGENT")}
                 >
                   <option value="NORMAL">Normal Announcement</option>
-                  <option value="URGENT">⚠️ Urgent Alert</option>
+                  <option value="URGENT">Urgent Alert</option>
                 </Select>
               </Field>
             </div>
 
-            {/* If target is CLASS */}
             {targetType === "CLASS" && (
               <Field label="Select Class" required>
                 <Select
@@ -511,36 +503,42 @@ export function NoticesPage() {
               </Field>
             )}
 
-            {/* If target is STUDENT */}
             {targetType === "STUDENT" && (
-              <div className="space-y-2 p-3.5 rounded-xl border border-brand-200 bg-brand-50/30">
-                <p className="text-[12px] font-bold text-brand-900 uppercase tracking-wide">
+              <div className="space-y-2.5 p-3.5 rounded-xl border border-brand-200 bg-brand-50/35">
+                <p className="text-[11.5px] font-bold text-brand-900 uppercase tracking-wider">
                   Target Specific Student *
                 </p>
-                <div className="relative">
-                  <SearchInput
-                    placeholder="Search by student name or roll number..."
-                    value={studentSearch}
-                    onChange={setStudentSearch}
-                  />
-                </div>
-                <Select
-                  value={targetStudentId}
-                  onChange={(e) => setTargetStudentId(e.target.value)}
-                  required
-                  size={4}
-                  className="h-36 overflow-y-auto"
-                >
+                <SearchInput
+                  placeholder="Search by student name or roll number…"
+                  value={studentSearch}
+                  onChange={setStudentSearch}
+                />
+                <div className="max-h-40 overflow-y-auto rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
                   {filteredStudents.length === 0 ? (
-                    <option disabled>No students matching search</option>
+                    <p className="py-5 text-center text-[12.5px] text-slate-400 font-medium">No students matching search</p>
                   ) : (
-                    filteredStudents.map((s) => (
-                      <option key={s.id} value={s.id} className="py-1">
-                        {s.name} — {s.enrollmentNo} ({s.className})
-                      </option>
-                    ))
+                    filteredStudents.map((s) => {
+                      const selected = targetStudentId === s.id;
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => setTargetStudentId(s.id)}
+                          className={cn(
+                            "w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer",
+                            selected ? "bg-brand-50 text-brand-900" : "hover:bg-slate-50",
+                          )}
+                        >
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-bold text-slate-800 truncate">{s.name}</p>
+                            <p className="text-[11px] font-mono text-slate-400">{s.enrollmentNo} · {s.className}</p>
+                          </div>
+                          {selected && <CheckCircle2 className="w-4 h-4 text-brand-600 shrink-0" />}
+                        </button>
+                      );
+                    })
                   )}
-                </Select>
+                </div>
                 {targetStudentId && (
                   <p className="text-[12px] text-ok-700 font-semibold flex items-center gap-1">
                     <CheckCircle2 className="w-3.5 h-3.5" /> Selected:{" "}
@@ -553,8 +551,8 @@ export function NoticesPage() {
 
             <Field label="Notice Message" required>
               <textarea
-                className="w-full rounded-lg border border-slate-300 p-3 text-[14px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none h-32 leading-relaxed"
-                placeholder="Write the full notice details here..."
+                className="w-full rounded-xl border border-slate-200/95 p-3.5 text-[14px] text-slate-800 focus:outline-none focus:ring-3 focus:ring-brand-100 focus:border-brand-500 resize-none h-32 leading-relaxed"
+                placeholder="Write the full notice details here…"
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 required

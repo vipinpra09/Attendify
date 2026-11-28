@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  AlertTriangle, BookOpen, CalendarCheck2, ClipboardCheck, GraduationCap, Percent,
-  RefreshCw, RotateCcw, Save, Users, Inbox, UsersRound,
+  AlertTriangle, Bell, BookOpen, CalendarCheck2, CalendarDays, ClipboardCheck,
+  GraduationCap, Inbox, Percent, RefreshCw, RotateCcw, Save, Users, UsersRound,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Layout } from "../components/layout";
-import { Badge, Button, Card, EmptyState, Field, Modal, Progress, Select, Spinner, StatCard, useToast } from "../components/ui";
 import {
-  classesNeeded, fmtDate, fmtDay, isLow, todayISO,
+  Badge, Button, Card, EmptyState, Field, Modal, Progress, SearchInput, Select,
+  Spinner, StatCard, useToast, cn,
+} from "../components/ui";
+import {
+  fmtDate, fmtDay, isLow, todayISO,
   type AttendanceStatus, type ClassRow, type SubjectRow, type TeacherStats,
 } from "../lib/types";
 
@@ -43,20 +46,28 @@ export function TeacherDashboard() {
 
   return (
     <Layout title="Teacher Dashboard" sub="Your subjects, classes and attendance at a glance">
-      <div className="anim-fade-up mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-night-900 night-grid px-6 py-5">
+      <div className="anim-fade-up mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl night-banner px-6 py-5 shadow-[0_14px_36px_-16px_rgba(15,20,46,0.45)]">
         <div>
-          <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-brand-300">{greeting},</p>
-          <h1 className="font-display font-bold text-white text-[1.5rem] tracking-tight">{user?.name}</h1>
-          <p className="text-[13px] font-semibold text-slate-400 mt-0.5">
+          <p className="text-[11.5px] font-bold uppercase tracking-[0.15em] text-brand-300">{greeting},</p>
+          <h1 className="font-display font-bold text-white text-[1.55rem] tracking-tight">{user?.name}</h1>
+          <p className="text-[13px] font-medium text-slate-300 mt-0.5">
             {stats ? `${stats.subjects.length} subject${stats.subjects.length === 1 ? "" : "s"} · ${stats.totalStudents} students across ${stats.classIds.length} class${stats.classIds.length === 1 ? "" : "es"}` : "Loading your classes…"}
           </p>
         </div>
-        <Button icon={ClipboardCheck} onClick={() => navigate("/teacher/attendance")}>Mark Attendance</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="dark" className="bg-white/10 hover:bg-white/18 border border-white/12 shadow-none" icon={CalendarDays} onClick={() => navigate("/teacher/timetable")}>
+            Time Table
+          </Button>
+          <Button size="sm" variant="dark" className="bg-white/10 hover:bg-white/18 border border-white/12 shadow-none" icon={Bell} onClick={() => navigate("/teacher/notices")}>
+            Notices
+          </Button>
+          <Button icon={ClipboardCheck} onClick={() => navigate("/teacher/attendance")}>Mark Attendance</Button>
+        </div>
       </div>
 
       {loading && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton h-[104px] rounded-xl" />)}
+          {Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton h-[108px] rounded-2xl" />)}
         </div>
       )}
       {error && !loading && (
@@ -67,27 +78,30 @@ export function TeacherDashboard() {
         <div className="space-y-5">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard icon={BookOpen} label="My Subjects" value={stats.subjects.length} sub={stats.subjects.map((s) => s.code).join(", ") || "None assigned"} />
-            <StatCard icon={CalendarCheck2} label="Today's Classes" value={stats.today.isToday ? todaySessions : 0} sub={stats.today.isToday ? `${stats.today.present}/${stats.today.total} present today` : `Last session: ${fmtDay(stats.today.date)}`} delay={60} />
-            <StatCard icon={Users} label="Total Students" value={stats.totalStudents} sub="In your classes" delay={120} />
+            <StatCard icon={CalendarCheck2} label="Today's Classes" value={stats.today.isToday ? todaySessions : 0} sub={stats.today.isToday ? `${stats.today.present}/${stats.today.total} present today` : `Last session: ${fmtDay(stats.today.date)}`} tone="warn" delay={60} />
+            <StatCard icon={Users} label="Total Students" value={stats.totalStudents} sub="In your classes" tone="night" delay={120} />
             <StatCard icon={Percent} label="Average Attendance" value={`${stats.averagePercent ?? "—"}%`} sub="Across your subjects" tone={stats.averagePercent !== null && isLow(stats.averagePercent) ? "bad" : "ok"} delay={180} />
           </div>
 
           <div className="grid lg:grid-cols-5 gap-4">
             <Card className="lg:col-span-3 anim-fade-up overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                <h3 className="font-display font-bold text-[15px] text-night-900">My Subjects</h3>
-                <Badge tone="brand">{stats.subjects.length}</Badge>
+                <div>
+                  <h3 className="font-display font-bold text-[15.5px] text-night-900">My Subjects</h3>
+                  <p className="text-[12px] font-medium text-slate-400">Jump straight into marking attendance</p>
+                </div>
+                <Badge tone="brand">{stats.subjects.length} assigned</Badge>
               </div>
               {stats.subjects.length === 0 ? (
                 <EmptyState icon={BookOpen} title="No subjects assigned" hint="Ask the administrator to assign subjects to your account from the Subjects page." />
               ) : (
-                <ul>
+                <ul className="divide-y divide-slate-100">
                   {stats.subjects.map((s, i) => (
-                    <li key={s.subjectId} className="flex items-center gap-4 px-5 py-3.5 border-b border-slate-50 last:border-0 hover:bg-slate-50/70 transition-colors anim-fade-up" style={{ animationDelay: `${i * 50}ms` }}>
-                      <span className="grid place-items-center w-10 h-10 rounded-lg bg-brand-50 text-brand-700 font-mono text-[10.5px] font-bold shrink-0">{s.code.slice(-3)}</span>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="font-bold text-[13.5px] text-slate-700 truncate">{s.name}</p>
+                    <li key={s.subjectId} className="flex flex-wrap sm:flex-nowrap items-center gap-3.5 px-5 py-3.5 hover:bg-slate-50/80 transition-colors anim-fade-up" style={{ animationDelay: `${i * 45}ms` }}>
+                      <span className="grid place-items-center w-10 h-10 rounded-xl bg-brand-50 border border-brand-100 text-brand-700 font-mono text-[11px] font-bold shrink-0">{s.code.slice(-3)}</span>
+                      <div className="flex-1 min-w-[160px]">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="font-bold text-[13.5px] text-slate-800 truncate">{s.name}</p>
                           {s.subjectType && (
                             <Badge tone={s.subjectType === "Practical" ? "warn" : "brand"} className="text-[10px] py-0 px-1.5 font-semibold">
                               {s.subjectType}
@@ -99,8 +113,10 @@ export function TeacherDashboard() {
                           <span className="tnum text-[12px] font-bold text-slate-500">{s.percent ?? "—"}% · {s.attended}/{s.total}</span>
                         </div>
                       </div>
-                      {isLow(s.percent) ? <Badge tone="bad">LOW</Badge> : <Badge tone="ok">GOOD</Badge>}
-                      <Button size="sm" variant="outline" onClick={() => navigate(`/teacher/attendance?subject=${s.subjectId}`)}>Mark</Button>
+                      <div className="flex items-center gap-2 shrink-0 ml-auto">
+                        {isLow(s.percent) ? <Badge tone="bad">LOW</Badge> : <Badge tone="ok">GOOD</Badge>}
+                        <Button size="sm" variant="outline" onClick={() => navigate(`/teacher/attendance?subject=${s.subjectId}`)}>Mark</Button>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -108,15 +124,18 @@ export function TeacherDashboard() {
             </Card>
 
             <Card className="lg:col-span-2 anim-fade-up overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-100">
-                <h3 className="font-display font-bold text-[15px] text-night-900">Recent Sessions</h3>
+              <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 className="font-display font-bold text-[15.5px] text-night-900">Recent Sessions</h3>
+                <button onClick={() => navigate("/teacher/history")} className="text-[12px] font-bold text-brand-600 hover:underline cursor-pointer">
+                  History →
+                </button>
               </div>
               {stats.recentSessions.length === 0 ? (
                 <EmptyState icon={Inbox} title="No sessions yet" hint="Mark your first attendance to see it here." action={<Button size="sm" onClick={() => navigate("/teacher/attendance")}>Mark Attendance</Button>} />
               ) : (
-                <ul>
+                <ul className="divide-y divide-slate-100">
                   {stats.recentSessions.map((s, i) => (
-                    <li key={`${s.date}-${s.classId}-${s.subjectId}`} className="flex items-center justify-between gap-3 px-5 py-3 border-b border-slate-50 last:border-0 hover:bg-slate-50/70 transition-colors anim-fade-up" style={{ animationDelay: `${i * 40}ms` }}>
+                    <li key={`${s.date}-${s.classId}-${s.subjectId}`} className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-slate-50/80 transition-colors anim-fade-up" style={{ animationDelay: `${i * 40}ms` }}>
                       <div className="min-w-0">
                         <p className="text-[13px] font-bold text-slate-700 truncate">{s.subjectName}</p>
                         <p className="text-[11px] font-semibold text-slate-400">{fmtDay(s.date)} · {s.className}</p>
@@ -154,6 +173,8 @@ export function MarkAttendance() {
   const [subjectId, setSubjectId] = useState(params.get("subject") ?? "");
   const [date, setDate] = useState(todayISO());
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [rosterSearch, setRosterSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | AttendanceStatus>("ALL");
   const [loadingList, setLoadingList] = useState(true);
   const [loadingRows, setLoadingRows] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -191,6 +212,8 @@ export function MarkAttendance() {
     setLoadingRows(true);
     setRows(null);
     setSavedAt(null);
+    setRosterSearch("");
+    setStatusFilter("ALL");
     try {
       const res = await api.attendance.getSession(token, classId, subjectId, date);
       setRows(res.students.map((s) => ({ studentId: s.id, enrollmentNo: s.enrollmentNo, name: s.name, status: res.existing[s.id]?.status ?? "PRESENT" })));
@@ -209,8 +232,20 @@ export function MarkAttendance() {
     setRows((prev) => prev?.map((r) => (r.studentId === id ? { ...r, status } : r)) ?? prev);
   const setAll = (status: AttendanceStatus) => setRows((prev) => prev?.map((r) => ({ ...r, status })) ?? prev);
 
+  const visibleRows = useMemo(() => {
+    if (!rows) return [];
+    const q = rosterSearch.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (statusFilter !== "ALL" && r.status !== statusFilter) return false;
+      if (q && !r.name.toLowerCase().includes(q) && !r.enrollmentNo.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [rows, rosterSearch, statusFilter]);
+
   const present = rows?.filter((r) => r.status === "PRESENT").length ?? 0;
-  const absent = (rows?.length ?? 0) - present;
+  const totalCount = rows?.length ?? 0;
+  const absent = totalCount - present;
+  const livePct = totalCount > 0 ? Math.round((present / totalCount) * 100) : null;
   const subject = subjects.find((s) => s.id === subjectId);
 
   const save = async () => {
@@ -236,9 +271,12 @@ export function MarkAttendance() {
     <Layout title="Mark Attendance" sub="Select a class, subject and date — then mark present or absent">
       <div className="grid lg:grid-cols-[340px_1fr] gap-5 items-start">
         {/* selector panel */}
-        <Card className="p-5 anim-fade-up lg:sticky lg:top-[86px]">
-          <h3 className="font-display font-bold text-[15px] text-night-900 mb-4 flex items-center gap-2">
-            <ClipboardCheck className="w-4.5 h-4.5 text-brand-600" /> Session
+        <Card className="p-5 anim-fade-up lg:sticky lg:top-[84px]">
+          <h3 className="font-display font-bold text-[15.5px] text-night-900 mb-4 flex items-center gap-2">
+            <span className="grid place-items-center w-7 h-7 rounded-lg bg-brand-50 text-brand-600">
+              <ClipboardCheck className="w-4 h-4" />
+            </span>
+            Session Setup
           </h3>
           <div className="space-y-4">
             <Field label="Filter Section">
@@ -278,17 +316,17 @@ export function MarkAttendance() {
               <input
                 type="date" value={date} max={todayISO()}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-[14px] focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-500"
+                className="w-full rounded-xl border border-slate-200/95 bg-white px-3.5 py-2 text-[14px] focus:outline-none focus:ring-3 focus:ring-brand-100 focus:border-brand-500"
               />
             </Field>
             {editMode && rows && (
-              <div className="flex items-start gap-2.5 rounded-lg border border-warn-200 bg-warn-50 px-3.5 py-3 anim-scale-in">
+              <div className="flex items-start gap-2.5 rounded-xl border border-warn-200 bg-warn-50 px-3.5 py-3 anim-scale-in">
                 <AlertTriangle className="w-4 h-4 text-warn-600 shrink-0 mt-0.5" />
-                <p className="text-[12.5px] font-bold text-warn-700">Attendance already exists for this date — you are editing the saved session. Duplicate entries are impossible.</p>
+                <p className="text-[12px] font-bold text-warn-700 leading-relaxed">Attendance already exists for this date — editing saved session safely.</p>
               </div>
             )}
             {savedAt && (
-              <div className="flex items-center gap-2 rounded-lg border border-ok-200 bg-ok-50 px-3.5 py-2.5 anim-scale-in">
+              <div className="flex items-center gap-2 rounded-xl border border-ok-200 bg-ok-50 px-3.5 py-2.5 anim-scale-in">
                 <CalendarCheck2 className="w-4 h-4 text-ok-600" />
                 <p className="text-[12.5px] font-bold text-ok-700">Saved at {savedAt}</p>
               </div>
@@ -297,21 +335,52 @@ export function MarkAttendance() {
         </Card>
 
         {/* roster */}
-        <Card className="overflow-hidden anim-fade-up" >
-          <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="font-display font-bold text-[15px] text-night-900">
-                {subject ? `${subject.code} · ${subject.name}` : "Student Roster"}
-                {selectedClass && <span className="text-slate-400 font-sans font-semibold text-[12.5px] ml-2">{selectedClass.name} · {fmtDate(date)}</span>}
-              </h3>
+        <Card className="overflow-hidden anim-fade-up">
+          <div className="px-5 py-4 border-b border-slate-100 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display font-bold text-[15.5px] text-night-900">
+                  {subject ? `${subject.code} · ${subject.name}` : "Student Roster"}
+                  {selectedClass && <span className="text-slate-400 font-sans font-semibold text-[12.5px] ml-2">{selectedClass.name} · {fmtDate(date)}</span>}
+                </h3>
+              </div>
+              {rows && rows.length > 0 && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Badge tone="ok" className="tnum">{present} PRESENT</Badge>
+                  <Badge tone="bad" className="tnum">{absent} ABSENT</Badge>
+                  <Button variant="outline" size="sm" icon={UsersRound} onClick={() => setAll("PRESENT")}>All Present</Button>
+                  <Button variant="outline" size="sm" icon={GraduationCap} onClick={() => setAll("ABSENT")}>All Absent</Button>
+                  <Button variant="ghost" size="sm" icon={RotateCcw} onClick={() => void loadSession()}>Reset</Button>
+                </div>
+              )}
             </div>
+
             {rows && rows.length > 0 && (
-              <div className="flex items-center gap-2 flex-wrap">
-                <Badge tone="ok" className="tnum">{present} PRESENT</Badge>
-                <Badge tone="bad" className="tnum">{absent} ABSENT</Badge>
-                <Button variant="outline" size="sm" icon={UsersRound} onClick={() => setAll("PRESENT")}>All Present</Button>
-                <Button variant="outline" size="sm" icon={GraduationCap} onClick={() => setAll("ABSENT")}>All Absent</Button>
-                <Button variant="ghost" size="sm" icon={RotateCcw} onClick={() => void loadSession()}>Reset</Button>
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="flex items-center gap-2.5 flex-1 min-w-[200px]">
+                  <div className="flex-1 max-w-xs">
+                    <SearchInput value={rosterSearch} onChange={setRosterSearch} placeholder="Filter student name or roll…" />
+                  </div>
+                  <div className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+                    {(["ALL", "PRESENT", "ABSENT"] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setStatusFilter(st)}
+                        className={cn(
+                          "px-2.5 py-1 rounded-lg text-[11.5px] font-bold transition-all cursor-pointer",
+                          statusFilter === st ? "bg-white text-night-900 shadow-xs" : "text-slate-500 hover:text-night-900",
+                        )}
+                      >
+                        {st === "ALL" ? "All" : st === "PRESENT" ? "Present" : "Absent"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2.5 min-w-[160px]">
+                  <Progress value={livePct} className="w-24" />
+                  <span className="tnum text-[12.5px] font-bold text-night-900">{livePct}%</span>
+                </div>
               </div>
             )}
           </div>
@@ -322,27 +391,51 @@ export function MarkAttendance() {
             <div className="flex items-center justify-center gap-2.5 py-16 text-slate-400 font-bold text-[13.5px]"><Spinner className="w-5 h-5" /> Loading students…</div>
           ) : !rows || rows.length === 0 ? (
             <EmptyState icon={Inbox} title="No students in this class" hint="Ask the admin to assign students to this class before marking attendance." />
+          ) : visibleRows.length === 0 ? (
+            <EmptyState icon={Users} title="No matching students" hint="Clear the roster search or status filter to view all students." />
           ) : (
             <>
               <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
                 <table className="tbl">
-                  <thead className="sticky top-0 z-10"><tr><th>#</th><th>Enrollment No</th><th>Student Name</th><th className="text-right">Present / Absent</th></tr></thead>
+                  <thead className="sticky top-0 z-10"><tr><th>#</th><th>Enrollment No</th><th>Student Name</th><th className="text-right">Status</th></tr></thead>
                   <tbody>
-                    {rows.map((r, i) => (
-                      <tr key={r.studentId} className={r.status === "PRESENT" ? "" : "bg-bad-50/40"}>
+                    {visibleRows.map((r, i) => (
+                      <tr
+                        key={r.studentId}
+                        className={cn(
+                          "border-l-3 transition-colors",
+                          r.status === "PRESENT" ? "border-l-ok-500" : "border-l-bad-500 bg-bad-50/45",
+                        )}
+                      >
                         <td className="text-slate-400 font-semibold tnum">{i + 1}</td>
                         <td className="font-mono font-bold text-[12.5px] text-brand-700">{r.enrollmentNo}</td>
-                        <td className="font-bold text-slate-700">{r.name}</td>
+                        <td className="font-bold text-slate-800">{r.name}</td>
                         <td>
                           <div className="flex justify-end gap-1.5">
                             <button
+                              type="button"
                               onClick={() => setStatus(r.studentId, "PRESENT")}
-                              className={`px-3.5 py-1.5 rounded-lg text-[12px] font-bold tracking-wide transition-all duration-150 active:scale-95 ${r.status === "PRESENT" ? "bg-ok-500 text-white shadow-[0_3px_10px_-2px_rgba(23,165,107,0.6)]" : "bg-slate-100 text-slate-500 hover:bg-ok-50 hover:text-ok-600"}`}
-                            >P · Present</button>
+                              className={cn(
+                                "px-3.5 py-1.5 rounded-lg text-[12px] font-bold tracking-wide transition-all duration-150 active:scale-95 cursor-pointer",
+                                r.status === "PRESENT"
+                                  ? "bg-ok-500 text-white shadow-[0_3px_10px_-2px_rgba(23,165,107,0.6)]"
+                                  : "bg-slate-100 text-slate-500 hover:bg-ok-50 hover:text-ok-600",
+                              )}
+                            >
+                              P · Present
+                            </button>
                             <button
+                              type="button"
                               onClick={() => setStatus(r.studentId, "ABSENT")}
-                              className={`px-3.5 py-1.5 rounded-lg text-[12px] font-bold tracking-wide transition-all duration-150 active:scale-95 ${r.status === "ABSENT" ? "bg-bad-500 text-white shadow-[0_3px_10px_-2px_rgba(226,61,78,0.6)]" : "bg-slate-100 text-slate-500 hover:bg-bad-50 hover:text-bad-600"}`}
-                            >A · Absent</button>
+                              className={cn(
+                                "px-3.5 py-1.5 rounded-lg text-[12px] font-bold tracking-wide transition-all duration-150 active:scale-95 cursor-pointer",
+                                r.status === "ABSENT"
+                                  ? "bg-bad-500 text-white shadow-[0_3px_10px_-2px_rgba(226,61,78,0.6)]"
+                                  : "bg-slate-100 text-slate-500 hover:bg-bad-50 hover:text-bad-600",
+                              )}
+                            >
+                              A · Absent
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -350,9 +443,9 @@ export function MarkAttendance() {
                   </tbody>
                 </table>
               </div>
-              <div className="px-5 py-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
+              <div className="px-5 py-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
                 <p className="text-[12.5px] font-bold text-slate-500 tnum">
-                  {rows.length} students · {present} present · {absent} absent
+                  {rows.length} students · <span className="text-ok-600">{present} present</span> · <span className="text-bad-600">{absent} absent</span> ({livePct}%)
                 </p>
                 <Button icon={Save} size="lg" onClick={() => setConfirmOpen(true)}>Save Attendance</Button>
               </div>

@@ -1,18 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  BarChart3, CalendarDays, Download, FileText, Filter, History as HistoryIcon,
-  KeyRound, PencilLine, SearchX, UserRound, Users, AlertTriangle,
+  AlertTriangle, BarChart3, BookOpen, Calendar, CalendarDays, CalendarRange,
+  Download, Eye, EyeOff, FileText, Filter, History as HistoryIcon,
+  KeyRound, PencilLine, RotateCcw, SearchX, User, UserRound, Users,
+  type LucideIcon,
 } from "lucide-react";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Layout } from "../components/layout";
 import {
-  Badge, Button, Card, EmptyState, Field, Input, PageHead, Pagination, SearchInput,
-  Select, Spinner, StatusBadge, TableSkeleton, useToast, cn,
+  Badge, Button, Card, EmptyState, Field, Input, PageHead, Pagination, Progress,
+  SearchInput, Select, Spinner, StatusBadge, TableSkeleton, useToast, cn,
 } from "../components/ui";
 import {
-  downloadCSV, fmtDate, todayISO,
+  downloadCSV, fmtDate, initials, todayISO,
   type AttendanceFilters, type AttendanceRow, type AttendanceStatus, type ClassRow,
   type Paged, type ReportResult, type ReportType, type StudentRow, type SubjectRow,
 } from "../lib/types";
@@ -22,7 +24,16 @@ function Cell({ value }: { value: string | number }) {
   if (value === "PRESENT" || value === "ABSENT") return <StatusBadge status={value as AttendanceStatus} />;
   if (value === "LOW") return <Badge tone="bad">LOW</Badge>;
   if (value === "GOOD") return <Badge tone="ok">GOOD</Badge>;
-  return <span className={typeof value === "number" ? "tnum font-semibold text-slate-600" : "font-semibold text-slate-600"}>{value}</span>;
+  if (typeof value === "string" && /^\d+(\.\d+)?%$/.test(value.trim())) {
+    const num = parseFloat(value);
+    return (
+      <div className="flex items-center gap-2 min-w-[110px]">
+        <Progress value={num} className="w-16" />
+        <span className="tnum font-bold text-slate-700">{value}</span>
+      </div>
+    );
+  }
+  return <span className={typeof value === "number" ? "tnum font-semibold text-slate-700" : "font-semibold text-slate-600"}>{value}</span>;
 }
 
 /* =========================================================
@@ -89,10 +100,21 @@ export function HistoryPage() {
   };
 
   const setF = (k: keyof AttendanceFilters, v: string) => setFilters((p) => ({ ...p, [k]: v, page: 1 }));
+  const hasFilters = Boolean(filters.subjectId || filters.classId || filters.from || filters.to || filters.status || filters.query);
+  const clearFilters = () => setFilters({ subjectId: "", classId: "", from: "", to: "", status: "", query: "", page: 1, size: 12 });
+
+  const pagePresent = result?.rows.filter((r) => r.status === "PRESENT").length ?? 0;
+  const pageAbsent = (result?.rows.length ?? 0) - pagePresent;
 
   return (
     <Layout title={isStudent ? "My History" : "Attendance History"} sub={isStudent ? "Every class record, filterable by subject, date and status" : "Browse and edit attendance records with filters"}>
       <PageHead title="Attendance History" sub="Filtered from the same records that power the dashboards">
+        {result && result.rows.length > 0 && (
+          <div className="flex items-center gap-1.5 mr-1">
+            <Badge tone="ok" className="tnum">{pagePresent} Present</Badge>
+            <Badge tone="bad" className="tnum">{pageAbsent} Absent</Badge>
+          </div>
+        )}
         <Button variant="outline" icon={Download} onClick={exportCSV}>Export CSV</Button>
       </PageHead>
 
@@ -136,10 +158,16 @@ export function HistoryPage() {
               <Field label="Search Student"><SearchInput value={filters.query ?? ""} onChange={(v) => setF("query", v)} placeholder="Name or enrollment…" /></Field>
             </div>
           )}
+          {hasFilters && (
+            <Button variant="ghost" size="sm" icon={RotateCcw} onClick={clearFilters} className="mb-0.5">
+              Clear
+            </Button>
+          )}
         </div>
 
         {loading ? <TableSkeleton rows={9} /> : !result || result.rows.length === 0 ? (
-          <EmptyState icon={SearchX} title="No records match these filters" hint="Try widening the date range or clearing filters." />
+          <EmptyState icon={SearchX} title="No records match these filters" hint="Try widening the date range or clearing filters."
+            action={hasFilters ? <Button variant="outline" size="sm" icon={RotateCcw} onClick={clearFilters}>Clear Filters</Button> : undefined} />
         ) : (
           <div className="overflow-x-auto">
             <table className="tbl">
@@ -159,9 +187,9 @@ export function HistoryPage() {
                   <tr key={r.id} className="anim-fade-up" style={{ animationDelay: `${Math.min(i, 10) * 25}ms` }}>
                     <td className="font-semibold text-slate-600 whitespace-nowrap">{fmtDate(r.date)}</td>
                     {!isStudent && (
-                      <td><p className="font-bold text-slate-700">{r.studentName}</p><p className="font-mono text-[10.5px] text-slate-400">{r.enrollmentNo}</p></td>
+                      <td><p className="font-bold text-slate-800">{r.studentName}</p><p className="font-mono text-[10.5px] text-slate-400">{r.enrollmentNo}</p></td>
                     )}
-                    <td><p className="font-bold text-slate-700">{r.subjectName}</p><p className="font-mono text-[10.5px] text-slate-400">{r.subjectCode}</p></td>
+                    <td><p className="font-bold text-slate-800">{r.subjectName}</p><p className="font-mono text-[10.5px] text-slate-400">{r.subjectCode}</p></td>
                     <td><Badge tone="brand">{r.className}</Badge></td>
                     <td><StatusBadge status={r.status} /></td>
                     <td className="font-semibold text-slate-500">{r.teacherName}</td>
@@ -170,8 +198,8 @@ export function HistoryPage() {
                         <button
                           onClick={() => void flip(r)}
                           disabled={flipping === r.id}
-                          title={`Mark ${r.status === "PRESENT" ? "absent" : "present"}`}
-                          className="p-2 rounded-lg text-slate-400 hover:bg-brand-50 hover:text-brand-700 transition-colors disabled:opacity-40"
+                          title={`Switch to ${r.status === "PRESENT" ? "ABSENT" : "PRESENT"}`}
+                          className="p-2 rounded-lg text-slate-400 hover:bg-brand-50 hover:text-brand-700 transition-colors disabled:opacity-40 cursor-pointer"
                         >
                           {flipping === r.id ? <Spinner /> : <PencilLine className="w-4 h-4" />}
                         </button>
@@ -196,12 +224,12 @@ export function HistoryPage() {
 /* =========================================================
    REPORTS
    ========================================================= */
-const TABS: { id: ReportType; label: string; desc: string }[] = [
-  { id: "daily", label: "Daily", desc: "One date, every session" },
-  { id: "monthly", label: "Monthly", desc: "Subject totals for a month" },
-  { id: "subject", label: "Subject-wise", desc: "Every student in a subject" },
-  { id: "student", label: "Student-wise", desc: "One student, all subjects" },
-  { id: "low", label: "Low Attendance", desc: "Everyone below 75%" },
+const TABS: { id: ReportType; label: string; desc: string; icon: LucideIcon }[] = [
+  { id: "daily", label: "Daily", desc: "One date, every session", icon: Calendar },
+  { id: "monthly", label: "Monthly", desc: "Subject totals for a month", icon: CalendarRange },
+  { id: "subject", label: "Subject-wise", desc: "Every student in a subject", icon: BookOpen },
+  { id: "student", label: "Student-wise", desc: "One student, all subjects", icon: User },
+  { id: "low", label: "Low Attendance", desc: "Everyone below 75%", icon: AlertTriangle },
 ];
 
 export function ReportsPage() {
@@ -265,22 +293,28 @@ export function ReportsPage() {
 
       {/* report type tabs */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-5">
-        {TABS.map((t, i) => (
-          <button
-            key={t.id}
-            onClick={() => { setTab(t.id); setReport(null); setError(null); }}
-            className={cn(
-              "text-left rounded-xl border px-4 py-3.5 transition-all duration-150 anim-fade-up",
-              tab === t.id
-                ? "bg-night-900 border-night-900 text-white shadow-[0_10px_24px_-10px_rgba(15,20,46,0.5)]"
-                : "bg-white border-slate-200 hover:border-brand-300 hover:-translate-y-0.5",
-            )}
-            style={{ animationDelay: `${i * 40}ms` }}
-          >
-            <p className={cn("text-[13.5px] font-bold", tab === t.id ? "text-white" : "text-night-900")}>{t.label}</p>
-            <p className={cn("text-[11px] font-semibold mt-0.5", tab === t.id ? "text-slate-400" : "text-slate-400")}>{t.desc}</p>
-          </button>
-        ))}
+        {TABS.map((t, i) => {
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              onClick={() => { setTab(t.id); setReport(null); setError(null); }}
+              className={cn(
+                "text-left rounded-2xl border px-4 py-3.5 transition-all duration-150 anim-fade-up cursor-pointer",
+                active
+                  ? "bg-night-900 border-night-900 text-white shadow-[0_12px_28px_-12px_rgba(15,20,46,0.55)]"
+                  : "bg-white border-slate-200/90 hover:border-brand-300 hover:-translate-y-0.5",
+              )}
+              style={{ animationDelay: `${i * 40}ms` }}
+            >
+              <span className={cn("inline-grid place-items-center w-8 h-8 rounded-lg mb-2.5", active ? "bg-brand-600 text-white" : "bg-brand-50 text-brand-600")}>
+                <t.icon className="w-4 h-4" />
+              </span>
+              <p className={cn("text-[13.5px] font-bold", active ? "text-white" : "text-night-900")}>{t.label}</p>
+              <p className={cn("text-[11px] font-semibold mt-0.5", active ? "text-slate-300" : "text-slate-400")}>{t.desc}</p>
+            </button>
+          );
+        })}
       </div>
 
       {/* filters */}
@@ -357,9 +391,9 @@ export function ReportsPage() {
             </div>
             <div className="flex flex-wrap gap-2">
               {report.summary.map((s) => (
-                <span key={s.label} className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-1.5 text-[12px] font-bold text-slate-600">
-                  {s.label}: <span className="text-night-900 tnum">{s.value}</span>
-                </span>
+                <div key={s.label} className="rounded-xl bg-paper border border-slate-200/80 px-3 py-1.5 text-[12px] font-bold text-slate-500">
+                  {s.label}: <span className="text-night-900 tnum ml-1">{s.value}</span>
+                </div>
               ))}
             </div>
           </div>
@@ -393,6 +427,7 @@ export function ProfilePage() {
   const toast = useToast();
   const [details, setDetails] = useState<Record<string, string> | null>(null);
   const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
+  const [showPw, setShowPw] = useState(false);
   const [pwErr, setPwErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -435,41 +470,61 @@ export function ProfilePage() {
     <Layout title="Profile" sub="Your account details and security">
       <PageHead title="My Profile" sub="Signed in with a JWT bearer session" />
       <div className="grid lg:grid-cols-2 gap-5 items-start">
-        <Card className="p-6 anim-fade-up">
-          <div className="flex items-center gap-4">
-            <span className="grid place-items-center w-16 h-16 rounded-2xl bg-night-900 text-white font-display font-bold text-xl">
-              {user.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
+        <Card className="overflow-hidden anim-fade-up">
+          <div className="night-banner px-6 py-6 flex items-center gap-4">
+            <span className="grid place-items-center w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white font-display font-bold text-xl ring-2 ring-white/20 shadow-lg shrink-0">
+              {initials(user.name)}
             </span>
-            <div>
-              <h3 className="font-display font-bold text-[1.25rem] text-night-900">{user.name}</h3>
-              <p className="text-[13px] font-semibold text-slate-500">{user.email}</p>
+            <div className="min-w-0">
+              <h3 className="font-display font-bold text-[1.3rem] text-white truncate">{user.name}</h3>
+              <p className="text-[13px] font-medium text-slate-300 truncate">{user.email}</p>
               <Badge tone={user.role === "ADMIN" ? "night" : user.role === "TEACHER" ? "brand" : "ok"} className="mt-2 capitalize">{user.role.toLowerCase()}</Badge>
             </div>
           </div>
-          <div className="mt-6 border-t border-slate-100 pt-5 grid sm:grid-cols-2 gap-x-6 gap-y-4">
-            {[["Role", user.role], ["Account ID", user.id], ["Member Since", new Date(user.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })]].map(([k, v]) => (
-              <div key={k}><p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{k}</p><p className="font-semibold text-slate-700 text-[13.5px] mt-0.5">{v}</p></div>
+          <div className="p-6 grid sm:grid-cols-2 gap-x-6 gap-y-4">
+            {[
+              ["Role", user.role],
+              ["Account ID", user.id],
+              ["Member Since", new Date(user.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })],
+            ].map(([k, v]) => (
+              <div key={k}>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{k}</p>
+                <p className="font-semibold text-slate-700 text-[13.5px] mt-0.5 truncate">{v}</p>
+              </div>
             ))}
             {details === null ? (
               <div className="flex items-center gap-2 text-[13px] font-semibold text-slate-400 sm:col-span-2"><Spinner /> Loading details…</div>
             ) : (
               Object.entries(details).map(([k, v]) => (
-                <div key={k}><p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{k}</p><p className="font-semibold text-slate-700 text-[13.5px] mt-0.5">{v}</p></div>
+                <div key={k}>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{k}</p>
+                  <p className="font-semibold text-slate-700 text-[13.5px] mt-0.5">{v}</p>
+                </div>
               ))
             )}
           </div>
         </Card>
 
         <Card className="p-6 anim-fade-up">
-          <h3 className="font-display font-bold text-[15.5px] text-night-900 flex items-center gap-2">
-            <KeyRound className="w-4.5 h-4.5 text-brand-600" /> Change Password
-          </h3>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-display font-bold text-[15.5px] text-night-900 flex items-center gap-2">
+              <KeyRound className="w-4.5 h-4.5 text-brand-600" /> Change Password
+            </h3>
+            <button
+              type="button"
+              onClick={() => setShowPw((s) => !s)}
+              className="inline-flex items-center gap-1 text-[12px] font-bold text-slate-500 hover:text-brand-600 cursor-pointer"
+            >
+              {showPw ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              {showPw ? "Hide" : "Show"}
+            </button>
+          </div>
           <p className="text-[12.5px] font-semibold text-slate-400 mt-1 mb-5">Stored as a one-way hash — never in plain text.</p>
-          {pwErr && <p className="mb-4 flex items-center gap-2 rounded-lg border border-bad-200 bg-bad-50 px-3.5 py-2.5 text-[12.5px] font-bold text-bad-700 anim-scale-in"><AlertTriangle className="w-4 h-4 shrink-0" />{pwErr}</p>}
+          {pwErr && <p className="mb-4 flex items-center gap-2 rounded-xl border border-bad-200 bg-bad-50 px-3.5 py-2.5 text-[12.5px] font-bold text-bad-700 anim-scale-in"><AlertTriangle className="w-4 h-4 shrink-0" />{pwErr}</p>}
           <div className="space-y-4">
-            <Field label="Current Password" required><Input type="password" value={pw.current} onChange={(e) => setPw((p) => ({ ...p, current: e.target.value }))} placeholder="••••••••" /></Field>
-            <Field label="New Password" required hint="Minimum 6 characters"><Input type="password" value={pw.next} onChange={(e) => setPw((p) => ({ ...p, next: e.target.value }))} placeholder="••••••••" /></Field>
-            <Field label="Confirm New Password" required><Input type="password" value={pw.confirm} onChange={(e) => setPw((p) => ({ ...p, confirm: e.target.value }))} placeholder="••••••••" /></Field>
+            <Field label="Current Password" required><Input type={showPw ? "text" : "password"} value={pw.current} onChange={(e) => setPw((p) => ({ ...p, current: e.target.value }))} placeholder="••••••••" /></Field>
+            <Field label="New Password" required hint="Minimum 6 characters"><Input type={showPw ? "text" : "password"} value={pw.next} onChange={(e) => setPw((p) => ({ ...p, next: e.target.value }))} placeholder="••••••••" /></Field>
+            <Field label="Confirm New Password" required><Input type={showPw ? "text" : "password"} value={pw.confirm} onChange={(e) => setPw((p) => ({ ...p, confirm: e.target.value }))} placeholder="••••••••" /></Field>
             <Button loading={saving} onClick={() => void changePw()} icon={KeyRound}>Update Password</Button>
           </div>
         </Card>
@@ -480,9 +535,11 @@ export function ProfilePage() {
           { icon: HistoryIcon, title: "Every action tracked", desc: "Records carry created/updated timestamps." },
           { icon: Users, title: "Verified accounts", desc: "Institutional credentials & secure login." },
         ].map((c) => (
-          <Card key={c.title} className="p-4 anim-fade-up">
-            <c.icon className="w-4.5 h-4.5 text-brand-600" />
-            <p className="font-bold text-[13.5px] text-night-900 mt-2.5">{c.title}</p>
+          <Card key={c.title} className="p-4.5 anim-fade-up">
+            <span className="inline-grid place-items-center w-8 h-8 rounded-lg bg-brand-50 text-brand-600">
+              <c.icon className="w-4.5 h-4.5" />
+            </span>
+            <p className="font-bold text-[13.5px] text-night-900 mt-3">{c.title}</p>
             <p className="text-[12.5px] font-semibold text-slate-500 mt-1">{c.desc}</p>
           </Card>
         ))}

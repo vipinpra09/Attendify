@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Eye, GraduationCap, Pencil, Plus, School, SearchX, Trash2, Users, BookOpen, Layers } from "lucide-react";
+import { Eye, GraduationCap, Pencil, Plus, RotateCcw, School, SearchX, Trash2, Users, BookOpen, Layers } from "lucide-react";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Layout } from "../components/layout";
 import {
   Badge, Button, Card, Confirm, EmptyState, Field, Input, Modal, PageHead, Pagination,
-  PctBadge, Progress, SearchInput, Select, Spinner, StatCard, TableSkeleton, useToast,
+  Progress, Ring, SearchInput, Select, Spinner, StatCard, TableSkeleton, useToast,
 } from "../components/ui";
-import type { ClassRow, StudentRow, SubjectRow, TeacherRow } from "../lib/types";
+import { initials, type ClassRow, type StudentRow, type SubjectRow, type TeacherRow } from "../lib/types";
 
 /* ---------- shared bits ---------- */
 function useLoad<T>(fn: () => Promise<T>) {
@@ -42,7 +42,7 @@ function mapErrors(errors: string[] | undefined, labelMap: Record<string, string
 function IconBtn({ title, onClick, tone = "slate", children }: { title: string; onClick: () => void; tone?: "slate" | "bad" | "brand"; children: ReactNode }) {
   const cls = tone === "bad" ? "hover:bg-bad-50 hover:text-bad-600" : tone === "brand" ? "hover:bg-brand-50 hover:text-brand-700" : "hover:bg-slate-100 hover:text-slate-700";
   return (
-    <button onClick={onClick} title={title} aria-label={title} className={`p-2 rounded-lg text-slate-400 transition-colors ${cls}`}>
+    <button onClick={onClick} title={title} aria-label={title} className={`p-2 rounded-lg text-slate-400 transition-colors cursor-pointer ${cls}`}>
       {children}
     </button>
   );
@@ -152,12 +152,30 @@ function ViewStudent({ student, onClose }: { student: StudentRow; onClose: () =>
 
   return (
     <Modal open onClose={onClose} title={student.name} subtitle={`${student.enrollmentNo} · ${student.className}`} size="lg">
-      <div className="grid sm:grid-cols-2 gap-x-6 gap-y-3 text-[13.5px]">
-        {[["Email", student.email], ["Phone", student.phone], ["Branch", student.branch], ["Semester", `Sem ${student.semester} · Section ${student.section}`], ["Class", student.className], ["Status", student.active ? "Active" : "Inactive"]].map(([k, v]) => (
-          <div key={k}><p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{k}</p><p className="font-semibold text-slate-700 mt-0.5">{v}</p></div>
-        ))}
+      <div className="flex flex-col sm:flex-row items-center gap-5 rounded-2xl bg-paper border border-slate-200/80 p-4 mb-5">
+        <Ring value={student.percent} size={96} stroke={9}>
+          <span className="font-display font-bold text-[16px] text-night-900 tnum">
+            {student.percent === null ? "—" : `${student.percent}%`}
+          </span>
+        </Ring>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3 text-[13px] flex-1 w-full">
+          {[
+            ["Email", student.email],
+            ["Phone", student.phone],
+            ["Branch", student.branch],
+            ["Semester", `Sem ${student.semester} · Sec ${student.section}`],
+            ["Class", student.className],
+            ["Status", student.active ? "Active" : "Inactive"],
+          ].map(([k, v]) => (
+            <div key={k}>
+              <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">{k}</p>
+              <p className="font-semibold text-slate-700 mt-0.5 truncate">{v}</p>
+            </div>
+          ))}
+        </div>
       </div>
-      <div className="mt-5 border-t border-slate-100 pt-4">
+
+      <div>
         <p className="font-display font-bold text-[14.5px] text-night-900 mb-3">Attendance Summary</p>
         {err ? (
           <p className="text-[13px] font-semibold text-bad-600">{err}</p>
@@ -168,20 +186,22 @@ function ViewStudent({ student, onClose }: { student: StudentRow; onClose: () =>
             <div className="flex flex-wrap gap-2 mb-3">
               {report.summary.map((s) => <Badge key={s.label} tone="slate">{s.label}: <span className="tnum">{s.value}</span></Badge>)}
             </div>
-            <table className="tbl">
-              <thead><tr>{report.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
-              <tbody>
-                {report.rows.map((r, i) => (
-                  <tr key={i}>
-                    {r.map((cell, j) => (
-                      <td key={j} className={j === r.length - 1 ? "" : "tnum font-semibold text-slate-600"}>
-                        {j === r.length - 1 ? (cell === "LOW" ? <Badge tone="bad">LOW</Badge> : <Badge tone="ok">GOOD</Badge>) : cell}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="overflow-x-auto rounded-xl border border-slate-200/80">
+              <table className="tbl">
+                <thead><tr>{report.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+                <tbody>
+                  {report.rows.map((r, i) => (
+                    <tr key={i}>
+                      {r.map((cell, j) => (
+                        <td key={j} className={j === r.length - 1 ? "" : "tnum font-semibold text-slate-600"}>
+                          {j === r.length - 1 ? (cell === "LOW" ? <Badge tone="bad">LOW</Badge> : <Badge tone="ok">GOOD</Badge>) : cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             {report.rows.length === 0 && <p className="text-[13px] font-semibold text-slate-400 py-3 text-center">No attendance recorded yet.</p>}
           </>
         )}
@@ -214,6 +234,7 @@ export function StudentsPage() {
 
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const classes = useMemo(() => [...new Map((students ?? []).map((s) => [s.classId, s.className])).entries()].filter(([id]) => id), [students]);
+  const hasFilter = Boolean(search || classFilter || sectionFilter);
 
   const confirmDelete = async () => {
     if (!deleting) return;
@@ -247,22 +268,37 @@ export function StudentsPage() {
             <option value="">All sections (A-G)</option>
             {SECTIONS.map((s) => <option key={s} value={s}>Section {s}</option>)}
           </Select>
+          {hasFilter && (
+            <Button variant="ghost" size="sm" icon={RotateCcw} onClick={() => { setSearch(""); setClassFilter(""); setSectionFilter(""); setPage(1); }}>
+              Clear
+            </Button>
+          )}
         </div>
 
         {loading ? <TableSkeleton rows={8} /> : paged.length === 0 ? (
-          <EmptyState icon={search || classFilter ? SearchX : Users} title={search || classFilter ? "No matching students" : "No students yet"}
-            hint={search || classFilter ? "Try a different search term or clear the class filter." : "Add your first student to get started."}
-            action={!search && !classFilter ? <Button icon={Plus} onClick={() => setEditor({ isEdit: false, row: null })}>Add Student</Button> : undefined} />
+          <EmptyState icon={hasFilter ? SearchX : Users} title={hasFilter ? "No matching students" : "No students yet"}
+            hint={hasFilter ? "Try a different search term or clear active filters." : "Add your first student to get started."}
+            action={!hasFilter ? <Button icon={Plus} onClick={() => setEditor({ isEdit: false, row: null })}>Add Student</Button> : undefined} />
         ) : (
           <div className="overflow-x-auto">
             <table className="tbl">
-              <thead><tr><th>ID</th><th>Enrollment No</th><th>Name</th><th>Branch · Sem</th><th>Class</th><th>Attendance</th><th>Status</th><th className="text-right">Actions</th></tr></thead>
+              <thead><tr><th>ID</th><th>Enrollment No</th><th>Student</th><th>Branch · Sem</th><th>Class</th><th>Attendance</th><th>Status</th><th className="text-right">Actions</th></tr></thead>
               <tbody>
                 {paged.map((s, i) => (
                   <tr key={s.id} className="anim-fade-up" style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}>
                     <td className="font-mono text-[11.5px] text-slate-400">#{s.id.slice(-5)}</td>
                     <td className="font-mono font-bold text-[12.5px] text-brand-700">{s.enrollmentNo}</td>
-                    <td><p className="font-bold text-slate-700">{s.name}</p><p className="text-[11.5px] font-semibold text-slate-400">{s.email}</p></td>
+                    <td>
+                      <div className="flex items-center gap-2.5">
+                        <span className="grid place-items-center w-8 h-8 rounded-lg bg-brand-50 text-brand-700 text-[11px] font-bold shrink-0">
+                          {initials(s.name)}
+                        </span>
+                        <div>
+                          <p className="font-bold text-slate-800">{s.name}</p>
+                          <p className="text-[11.5px] font-semibold text-slate-400">{s.email}</p>
+                        </div>
+                      </div>
+                    </td>
                     <td className="font-semibold text-slate-600">{s.branch} · {s.semester}</td>
                     <td><Badge tone="brand">{s.className}</Badge></td>
                     <td>
@@ -404,13 +440,23 @@ export function TeachersPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="tbl">
-              <thead><tr><th>ID</th><th>Emp Code</th><th>Name</th><th>Department</th><th>Phone</th><th>Subjects</th><th>Status</th><th className="text-right">Actions</th></tr></thead>
+              <thead><tr><th>ID</th><th>Emp Code</th><th>Faculty</th><th>Department</th><th>Phone</th><th>Subjects</th><th>Status</th><th className="text-right">Actions</th></tr></thead>
               <tbody>
                 {paged.map((t, i) => (
                   <tr key={t.id} className="anim-fade-up" style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}>
                     <td className="font-mono text-[11.5px] text-slate-400">#{t.id.slice(-5)}</td>
                     <td className="font-mono font-bold text-[12.5px] text-brand-700">{t.employeeCode || "—"}</td>
-                    <td><p className="font-bold text-slate-700">{t.name}</p><p className="text-[11.5px] font-semibold text-slate-400">{t.email}</p></td>
+                    <td>
+                      <div className="flex items-center gap-2.5">
+                        <span className="grid place-items-center w-8 h-8 rounded-lg bg-ok-50 text-ok-700 text-[11px] font-bold shrink-0">
+                          {initials(t.name)}
+                        </span>
+                        <div>
+                          <p className="font-bold text-slate-800">{t.name}</p>
+                          <p className="text-[11.5px] font-semibold text-slate-400">{t.email}</p>
+                        </div>
+                      </div>
+                    </td>
                     <td><Badge tone="slate">{t.department}</Badge></td>
                     <td className="tnum font-semibold text-slate-600">{t.phone}</td>
                     <td>{t.subjectCount > 0 ? <Badge tone="brand" className="tnum">{t.subjectCount} assigned</Badge> : <Badge tone="warn">unassigned</Badge>}</td>
@@ -555,7 +601,7 @@ export function SubjectsPage() {
                 {filtered.map((s, i) => (
                   <tr key={s.id} className="anim-fade-up" style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}>
                     <td className="font-mono font-bold text-[12.5px] text-brand-700">{s.code}</td>
-                    <td className="font-bold text-slate-700">{s.name}</td>
+                    <td className="font-bold text-slate-800">{s.name}</td>
                     <td><Badge tone={s.subjectType === "Practical" ? "warn" : "brand"}>{s.subjectType || "Theory"}</Badge></td>
                     <td><Badge tone="slate">{s.department}</Badge></td>
                     <td className="font-semibold text-slate-600 tnum">Sem {s.semester}</td>
@@ -673,9 +719,9 @@ export function ClassesPage() {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
         <StatCard icon={School} label="Total Classes" value={(classes ?? []).length} sub="Active sections" />
-        <StatCard icon={Users} label="Students Assigned" value={(classes ?? []).reduce((a, c) => a + c.studentCount, 0)} sub="Across classes" delay={60} />
-        <StatCard icon={BookOpen} label="Subject Links" value={(classes ?? []).reduce((a, c) => a + c.subjectCount, 0)} sub="Via branch + semester" delay={120} />
-        <StatCard icon={Layers} label="Academic Year" value={(classes ?? [])[0]?.academicYear ?? "—"} sub="Current session" delay={180} />
+        <StatCard icon={Users} label="Students Assigned" value={(classes ?? []).reduce((a, c) => a + c.studentCount, 0)} sub="Across classes" tone="ok" delay={60} />
+        <StatCard icon={BookOpen} label="Subject Links" value={(classes ?? []).reduce((a, c) => a + c.subjectCount, 0)} sub="Via branch + semester" tone="warn" delay={120} />
+        <StatCard icon={Layers} label="Academic Year" value={(classes ?? [])[0]?.academicYear ?? "—"} sub="Current session" tone="night" delay={180} />
       </div>
 
       <Card className="overflow-hidden">

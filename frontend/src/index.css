@@ -28,23 +28,32 @@
   --color-ok-50: #e9f9f1;
   --color-ok-100: #d0f2e1;
   --color-ok-200: #a7e5c8;
+  --color-ok-300: #6fd3a7;
+  --color-ok-400: #37bb84;
   --color-ok-500: #17a56b;
   --color-ok-600: #0f8a58;
   --color-ok-700: #0d6f49;
+  --color-ok-800: #0d583c;
 
   --color-warn-50: #fdf3e3;
   --color-warn-100: #fbe5c2;
   --color-warn-200: #f7d194;
+  --color-warn-300: #f2b75e;
+  --color-warn-400: #ed9d2d;
   --color-warn-500: #e88a10;
   --color-warn-600: #c97107;
   --color-warn-700: #a35a08;
+  --color-warn-800: #85490d;
 
   --color-bad-50: #fdeef0;
   --color-bad-100: #fbdce0;
   --color-bad-200: #f7bcc4;
+  --color-bad-300: #f193a0;
+  --color-bad-400: #ea6577;
   --color-bad-500: #e23d4e;
   --color-bad-600: #c22b3c;
   --color-bad-700: #9e2333;
+  --color-bad-800: #84202e;
 }
 
 html {
@@ -61,8 +70,8 @@ body {
 }
 
 *::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
 }
 *::-webkit-scrollbar-track {
   background: transparent;
@@ -74,7 +83,7 @@ body {
   background-clip: content-box;
 }
 *::-webkit-scrollbar-thumb:hover {
-  background: #a9b4cc;
+  background: #9aa7c4;
   background-clip: content-box;
   border: 2px solid transparent;
   border-radius: 8px;
@@ -92,7 +101,7 @@ body {
   font-size: 0.855rem;
 }
 .tbl thead th {
-  @apply text-left text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500 bg-slate-50/90 border-b border-slate-200 px-4 py-2.5 whitespace-nowrap;
+  @apply text-left text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500 bg-slate-50/95 border-b border-slate-200/90 px-4 py-3 whitespace-nowrap;
 }
 .tbl tbody td {
   @apply px-4 py-3 border-b border-slate-100 align-middle;
@@ -101,15 +110,42 @@ body {
   transition: background-color 0.15s ease;
 }
 .tbl tbody tr:hover {
-  background-color: #f7f9fe;
+  background-color: #f6f8fe;
 }
 .tbl tbody tr:last-child td {
   border-bottom: none;
 }
 
+/* ---------- surfaces & patterns ---------- */
+.dot-grid {
+  background-image: radial-gradient(circle, #c4cde4 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.night-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 34px 34px;
+}
+.hero-mesh {
+  background-image:
+    radial-gradient(at 15% 18%, rgba(67, 84, 228, 0.12) 0px, transparent 52%),
+    radial-gradient(at 88% 12%, rgba(23, 165, 107, 0.08) 0px, transparent 45%),
+    radial-gradient(at 70% 82%, rgba(95, 116, 240, 0.09) 0px, transparent 50%);
+}
+.night-banner {
+  background-color: var(--color-night-900);
+  background-image:
+    radial-gradient(at 92% 15%, rgba(67, 84, 228, 0.28) 0px, transparent 52%),
+    radial-gradient(at 10% 95%, rgba(23, 165, 107, 0.14) 0px, transparent 46%),
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+}
+
 /* ---------- animations ---------- */
 @keyframes fadeUp {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes fadeIn {
@@ -117,12 +153,12 @@ body {
   to { opacity: 1; }
 }
 @keyframes scaleIn {
-  from { opacity: 0; transform: scale(0.94) translateY(8px); }
+  from { opacity: 0; transform: scale(0.95) translateY(6px); }
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
 @keyframes toastIn {
-  from { opacity: 0; transform: translateX(28px); }
-  to { opacity: 1; transform: translateX(0); }
+  from { opacity: 0; transform: translateX(24px) scale(0.96); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
 }
 @keyframes slideRight {
   from { transform: translateX(-100%); }
@@ -141,12 +177,12 @@ body {
   to { background-position: -200% 0; }
 }
 
-.anim-fade-up { animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.anim-fade-in { animation: fadeIn 0.35s ease both; }
-.anim-scale-in { animation: scaleIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.anim-toast { animation: toastIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.anim-drawer { animation: slideRight 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.anim-bar { transform-origin: left; animation: barGrow 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.anim-fade-up { animation: fadeUp 0.46s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.anim-fade-in { animation: fadeIn 0.32s ease both; }
+.anim-scale-in { animation: scaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.anim-toast { animation: toastIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.anim-drawer { animation: slideRight 0.26s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.anim-bar { transform-origin: left; animation: barGrow 0.78s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .live-dot { animation: pulseDot 1.6s ease-in-out infinite; }
 
 .skeleton {
@@ -155,14 +191,19 @@ body {
   animation: shimmer 1.4s linear infinite;
 }
 
-/* landing dot grid */
-.dot-grid {
-  background-image: radial-gradient(circle, #c7cfe4 1px, transparent 1px);
-  background-size: 22px 22px;
-}
-.night-grid {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 34px 34px;
+@media print {
+  aside, header, footer, .print\:hidden {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+  .lg\:pl-\[248px\] {
+    padding-left: 0 !important;
+  }
 }
