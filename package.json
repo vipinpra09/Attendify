@@ -1,0 +1,9 @@
+{
+  "scripts": {
+    "build": "npm --prefix frontend run build && mvn -f backend/pom.xml package -DskipTests"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.8",
+    "@neon/env": "^2.1.11"
+  }
+}
