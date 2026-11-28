@@ -1,0 +1,158 @@
+import { Pool } from "pg";
+import { attachDatabasePool } from "@neon/functions";
+import { parseEnv } from "@neon/env";
+import bcrypt from "bcryptjs";
+import config from "../../neon";
+
+const { postgres } = parseEnv(config, ["DATABASE_URL"]);
+
+export const pool = new Pool({
+  connectionString: postgres.databaseUrl,
+  max: 5,
+});
+
+attachDatabasePool(pool);
+
+let seedPromise: Promise<void> | null = null;
+
+export async function ensureSeeded(): Promise<void> {
+  if (!seedPromise) {
+    seedPromise = seedIfEmpty().catch((err) => {
+      seedPromise = null;
+      throw err;
+    });
+  }
+  return seedPromise;
+}
+
+export async function seedIfEmpty(): Promise<void> {
+  const { rows } = await pool.query<{ cnt: string }>("SELECT COUNT(*)::text AS cnt FROM users");
+  if (Number(rows[0]?.cnt ?? 0) > 0) return;
+  await seedDemoData();
+}
+
+export async function reseedDemoData(): Promise<void> {
+  await pool.query(
+    "TRUNCATE TABLE timetable_entries, attendance_records, notices, users, students, teachers, subjects, college_classes CASCADE"
+  );
+  await seedDemoData();
+}
+
+async function seedDemoData(): Promise<void> {
+  const now = new Date().toISOString();
+  const [adminHash, teacherHash, studentHash] = await Promise.all([
+    bcrypt.hash("admin123", 10),
+    bcrypt.hash("teacher123", 10),
+    bcrypt.hash("student123", 10),
+  ]);
+
+  const teachers = [
+    { id: "t_priyanka", name: "Priyanka Kumari", email: "priyanka@attendify.com", dept: "ASH", phone: "9825014706", code: "200432" },
+    { id: "t1", name: "Neha Tomar", email: "teacher@attendify.com", dept: "CSE-AIML", phone: "9825014701", code: "200914" },
+    { id: "t2", name: "Arpita Singh", email: "arpita@attendify.com", dept: "CSE-AIML", phone: "9825014702", code: "200876" },
+    { id: "t3", name: "Shivam Chaudhary", email: "shivam@attendify.com", dept: "ECE", phone: "9825014703", code: "201147" },
+    { id: "t_neeraj", name: "Neeraj Kumar", email: "neeraj@attendify.com", dept: "CSE-AIML", phone: "9825014707", code: "200087" },
+    { id: "t_praveen", name: "Praveen Gautam", email: "praveen@attendify.com", dept: "ME", phone: "9825014708", code: "200045" },
+    { id: "t_nitin", name: "Nitin Kumar Sharma", email: "nitin@attendify.com", dept: "CSE-AIML", phone: "9825014709", code: "200885" },
+    { id: "t_vinish", name: "Vinish Kumar", email: "vinish@attendify.com", dept: "CSE-AIML", phone: "9825014710", code: "200092" },
+  ];
+
+  for (const t of teachers) {
+    await pool.query(
+      `INSERT INTO teachers (id, name, email, department, phone, employee_code, active)
+       VALUES ($1, $2, $3, $4, $5, $6, true) ON CONFLICT (id) DO NOTHING`,
+      [t.id, t.name, t.email, t.dept, t.phone, t.code]
+    );
+  }
+
+  const classes = [
+    { id: "c_aiml_e", name: "AIML-E", branch: "CSE-AIML", sem: 3, sec: "E", year: "2025-26" },
+    { id: "c2", name: "CSE-3-B", branch: "CSE", sem: 3, sec: "B", year: "2025-26" },
+    { id: "c3", name: "ECE-3-A", branch: "ECE", sem: 3, sec: "A", year: "2025-26" },
+  ];
+  for (const c of classes) {
+    await pool.query(
+      `INSERT INTO college_classes (id, name, branch, semester, section, academic_year)
+       VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (id) DO NOTHING`,
+      [c.id, c.name, c.branch, c.sem, c.sec, c.year]
+    );
+  }
+
+  const subjects = [
+    { id: "sub_bas303", name: "MATH IV", code: "BAS 303", type: "Theory", dept: "ASH", sem: 3, tid: "t_priyanka" },
+    { id: "sub_bcc301", name: "CYBER SECURITY", code: "BCC 301", type: "Theory", dept: "CSE-AIML", sem: 3, tid: "t1" },
+    { id: "sub_bcs301", name: "DATA STRUCTURE", code: "BCS 301", type: "Theory", dept: "CSE-AIML", sem: 3, tid: "t2" },
+    { id: "sub_bcs302", name: "COA", code: "BCS 302", type: "Theory", dept: "ECE", sem: 3, tid: "t3" },
+    { id: "sub_bcs303", name: "DSTL", code: "BCS 303", type: "Theory", dept: "CSE-AIML", sem: 3, tid: "t_neeraj" },
+    { id: "sub_bve301", name: "UHV", code: "BVE 301", type: "Theory", dept: "ME", sem: 3, tid: "t_praveen" },
+    { id: "sub_bcc351", name: "MINI PROJECT", code: "BCC 351", type: "Practical", dept: "CSE-AIML", sem: 3, tid: "t1" },
+    { id: "sub_bcs351", name: "DS LAB", code: "BCS351", type: "Practical", dept: "CSE-AIML", sem: 3, tid: "t2" },
+  ];
+  for (const s of subjects) {
+    await pool.query(
+      `INSERT INTO subjects (id, name, code, subject_type, department, semester, teacher_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (id) DO NOTHING`,
+      [s.id, s.name, s.code, s.type, s.dept, s.sem, s.tid]
+    );
+  }
+
+  await pool.query(
+    `INSERT INTO users (id, name, email, password_hash, role, person_id, created_at)
+     VALUES ($1, $2, $3, $4, 'ADMIN', NULL, $5) ON CONFLICT (id) DO NOTHING`,
+    ["u_admin", "Vipin Prajapati", "admin@attendify.com", adminHash, now]
+  );
+
+  for (const t of teachers) {
+    await pool.query(
+      `INSERT INTO users (id, name, email, password_hash, role, person_id, created_at)
+       VALUES ($1, $2, $3, $4, 'TEACHER', $5, $6) ON CONFLICT (id) DO NOTHING`,
+      [`u_${t.id}`, t.name, t.email, teacherHash, t.id, now]
+    );
+  }
+
+  const demoStudents = [
+    { id: "stu0", roll: "2500331530322", name: "VISHAL KUMAR YADAV", email: "student@attendify.com", phone: "9825030322" },
+    { id: "stu_2500331530301", roll: "2500331530301", name: "AARAV SHARMA", email: "aarav.0301@attendify.com", phone: "9825030301" },
+    { id: "stu_2500331530302", roll: "2500331530302", name: "ANANYA VERMA", email: "ananya.0302@attendify.com", phone: "9825030302" },
+    { id: "stu_2500331530303", roll: "2500331530303", name: "ROHAN GUPTA", email: "rohan.0303@attendify.com", phone: "9825030303" },
+    { id: "stu_2500331530304", roll: "2500331530304", name: "PRIYA SINGH", email: "priya.0304@attendify.com", phone: "9825030304" },
+  ];
+
+  for (const st of demoStudents) {
+    await pool.query(
+      `INSERT INTO students (id, enrollment_no, name, email, phone, branch, semester, section, class_id, active)
+       VALUES ($1, $2, $3, $4, $5, 'CSE-AIML', 3, 'E', 'c_aiml_e', true) ON CONFLICT (id) DO NOTHING`,
+      [st.id, st.roll, st.name, st.email, st.phone]
+    );
+    await pool.query(
+      `INSERT INTO users (id, name, email, password_hash, role, person_id, created_at)
+       VALUES ($1, $2, $3, $4, 'STUDENT', $5, $6) ON CONFLICT (id) DO NOTHING`,
+      [`u_${st.id}`, st.name, st.email, studentHash, st.id, now]
+    );
+  }
+
+  // Seed recent attendance records over the last 7 days
+  for (let dayOffset = 0; dayOffset < 7; dayOffset++) {
+    const d = new Date(Date.now() - dayOffset * 86400_000).toISOString().slice(0, 10);
+    for (const sub of subjects.slice(0, 5)) {
+      for (let i = 0; i < demoStudents.length; i++) {
+        const st = demoStudents[i];
+        const status = (i + dayOffset) % 5 === 0 ? "ABSENT" : "PRESENT";
+        await pool.query(
+          `INSERT INTO attendance_records (id, student_id, subject_id, teacher_id, class_id, date, status, created_at, updated_at)
+           VALUES ($1, $2, $3, $4, 'c_aiml_e', $5, $6, $7, $7) ON CONFLICT DO NOTHING`,
+          [`ar_${st.id}_${sub.id}_${d}`, st.id, sub.id, sub.tid, d, status, now]
+        );
+      }
+    }
+  }
+
+  await pool.query(
+    `INSERT INTO notices (id, title, content, target_type, target_class_id, target_student_id, priority, posted_by_id, posted_by_name, posted_by_role, created_at)
+     VALUES
+       ('notice_1', 'Welcome to Attendify on Neon', 'Attendance tracking is now powered by Neon Serverless Postgres & Functions.', 'ALL', NULL, NULL, 'NORMAL', 'u_admin', 'Vipin Prajapati', 'ADMIN', $1),
+       ('notice_2', '75% Minimum Attendance Reminder', 'Students below 75% attendance are advised to attend upcoming classes regularly.', 'CLASS', 'c_aiml_e', NULL, 'URGENT', 'u_t1', 'Neha Tomar', 'TEACHER', $1)
+     ON CONFLICT (id) DO NOTHING`,
+    [now]
+  );
+}
