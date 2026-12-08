@@ -3,6 +3,7 @@ import { attachDatabasePool } from "@neon/functions";
 import { parseEnv } from "@neon/env";
 import bcrypt from "bcryptjs";
 import config from "../../neon";
+import { DEFAULT_AIML_E_CSV, parseTimeTableCsv, saveTimeTableEntries } from "./smart";
 
 const { postgres } = parseEnv(config, ["DATABASE_URL"]);
 
@@ -17,12 +18,82 @@ let seedPromise: Promise<void> | null = null;
 
 export async function ensureSeeded(): Promise<void> {
   if (!seedPromise) {
-    seedPromise = seedIfEmpty().catch((err) => {
+    seedPromise = (async () => {
+      await ensureSmartSchema();
+      await seedIfEmpty();
+      await ensureDefaultTimeTable();
+    })().catch((err) => {
       seedPromise = null;
       throw err;
     });
   }
   return seedPromise;
+}
+
+async function ensureSmartSchema(): Promise<void> {
+  await pool.query(`
+    ALTER TABLE students ADD COLUMN IF NOT EXISTS parent_name VARCHAR(120);
+    ALTER TABLE students ADD COLUMN IF NOT EXISTS parent_phone VARCHAR(30);
+    ALTER TABLE students ADD COLUMN IF NOT EXISTS parent_alert_channel VARCHAR(20) DEFAULT 'BOTH';
+    ALTER TABLE students ADD COLUMN IF NOT EXISTS face_descriptor_json TEXT;
+    ALTER TABLE students ADD COLUMN IF NOT EXISTS face_registered_at TIMESTAMPTZ;
+
+    CREATE TABLE IF NOT EXISTS smart_attendance_configs (
+      id VARCHAR(64) PRIMARY KEY,
+      enabled BOOLEAN NOT NULL DEFAULT TRUE,
+      grace_minutes_after_start INT NOT NULL DEFAULT 15,
+      default_alert_channel VARCHAR(20) NOT NULL DEFAULT 'BOTH',
+      auto_mark_absent BOOLEAN NOT NULL DEFAULT TRUE,
+      auto_create_notice BOOLEAN NOT NULL DEFAULT TRUE,
+      timezone VARCHAR(40) DEFAULT 'Asia/Kolkata',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS camera_detection_logs (
+      id VARCHAR(96) PRIMARY KEY,
+      student_id VARCHAR(64) NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+      class_id VARCHAR(64) NOT NULL REFERENCES college_classes(id) ON DELETE CASCADE,
+      date DATE NOT NULL,
+      slot_index INT NOT NULL,
+      time_slot VARCHAR(30),
+      subject_code VARCHAR(64),
+      confidence DOUBLE PRECISION NOT NULL,
+      detected_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (student_id, date, slot_index)
+    );
+
+    CREATE TABLE IF NOT EXISTS parent_alert_logs (
+      id VARCHAR(96) PRIMARY KEY,
+      student_id VARCHAR(64) NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+      class_id VARCHAR(64) NOT NULL REFERENCES college_classes(id) ON DELETE CASCADE,
+      date DATE NOT NULL,
+      slot_index INT NOT NULL,
+      time_slot VARCHAR(30),
+      subject_code VARCHAR(64),
+      subject_name VARCHAR(120),
+      channel VARCHAR(20) NOT NULL,
+      recipient_phone VARCHAR(40) NOT NULL,
+      message TEXT NOT NULL,
+      status VARCHAR(20) NOT NULL,
+      provider_sid VARCHAR(120),
+      error_message TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (student_id, date, slot_index, channel)
+    );
+  `);
+}
+
+async function ensureDefaultTimeTable(): Promise<void> {
+  const { rows } = await pool.query<{ cnt: string }>(
+    "SELECT COUNT(*)::text AS cnt FROM timetable_entries WHERE class_id = 'c_aiml_e'"
+  );
+  if (Number(rows[0]?.cnt ?? 0) === 0) {
+    const cls = await pool.query("SELECT id FROM college_classes WHERE id = 'c_aiml_e'");
+    if (cls.rowCount && cls.rowCount > 0) {
+      const parsed = parseTimeTableCsv("c_aiml_e", DEFAULT_AIML_E_CSV);
+      await saveTimeTableEntries(pool, "c_aiml_e", parsed);
+    }
+  }
 }
 
 export async function seedIfEmpty(): Promise<void> {
@@ -33,9 +104,10 @@ export async function seedIfEmpty(): Promise<void> {
 
 export async function reseedDemoData(): Promise<void> {
   await pool.query(
-    "TRUNCATE TABLE timetable_entries, attendance_records, notices, users, students, teachers, subjects, college_classes CASCADE"
+    "TRUNCATE TABLE camera_detection_logs, parent_alert_logs, timetable_entries, attendance_records, notices, users, students, teachers, subjects, college_classes CASCADE"
   );
   await seedDemoData();
+  await ensureDefaultTimeTable();
 }
 
 async function seedDemoData(): Promise<void> {

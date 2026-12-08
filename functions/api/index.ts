@@ -15,6 +15,13 @@ import {
   type RawAttendanceRow,
   type RawSubject,
 } from "./aggregation";
+import {
+  TIMETABLE_DIRECTORY,
+  exportTimeTableToCsv,
+  parseTimeTableCsv,
+  saveTimeTableEntries,
+} from "./smart";
+import { registerSmartRoutes } from "./smartRoutes";
 
 const app = new Hono();
 
@@ -139,8 +146,9 @@ app.get("/api/students", requireAuth, async (c) => {
     throw new ApiError(403, "You don't have permission to perform this action.");
   }
   const { rows } = await pool.query(`
-    SELECT st.id, st.enrollment_no, st.name, st.email, st.phone, st.branch,
-           st.semester, st.section, st.class_id, st.active,
+    SELECT st.id, st.enrollment_no, st.name, st.email, st.phone,
+           st.parent_name, st.parent_phone, st.parent_alert_channel, st.face_descriptor_json,
+           st.branch, st.semester, st.section, st.class_id, st.active,
            COALESCE(cls.name, 'Unassigned') AS class_name,
            COUNT(ar.id)::int AS total_count,
            COUNT(ar.id) FILTER (WHERE ar.status = 'PRESENT')::int AS present_count
@@ -157,6 +165,10 @@ app.get("/api/students", requireAuth, async (c) => {
       name: r.name,
       email: r.email,
       phone: r.phone,
+      parentName: r.parent_name,
+      parentPhone: r.parent_phone,
+      parentAlertChannel: r.parent_alert_channel || "BOTH",
+      faceEnrolled: Boolean(r.face_descriptor_json && String(r.face_descriptor_json).trim().length > 2),
       branch: r.branch,
       semester: r.semester,
       section: r.section,
@@ -175,7 +187,8 @@ app.get("/api/students/:id", requireAuth, async (c) => {
     throw new ApiError(403, "You can only view your own profile.");
   }
   const { rows } = await pool.query(
-    `SELECT id, enrollment_no, name, email, phone, branch, semester, section, class_id, active
+    `SELECT id, enrollment_no, name, email, phone, parent_name, parent_phone, parent_alert_channel, face_descriptor_json,
+            branch, semester, section, class_id, active
      FROM students WHERE id = $1`,
     [id]
   );
@@ -187,6 +200,10 @@ app.get("/api/students/:id", requireAuth, async (c) => {
     name: r.name,
     email: r.email,
     phone: r.phone,
+    parentName: r.parent_name,
+    parentPhone: r.parent_phone,
+    parentAlertChannel: r.parent_alert_channel || "BOTH",
+    faceEnrolled: Boolean(r.face_descriptor_json && String(r.face_descriptor_json).trim().length > 2),
     branch: r.branch,
     semester: r.semester,
     section: r.section,
@@ -226,14 +243,17 @@ app.post("/api/students", requireAuth, async (c) => {
   const now = new Date().toISOString();
   const hash = await bcrypt.hash(String(p.password), 10);
   await pool.query(
-    `INSERT INTO students (id, enrollment_no, name, email, phone, branch, semester, section, class_id, active)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true)`,
+    `INSERT INTO students (id, enrollment_no, name, email, phone, parent_name, parent_phone, parent_alert_channel, branch, semester, section, class_id, active)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, true)`,
     [
       sid,
       String(p.enrollmentNo).trim().toUpperCase(),
       String(p.name).trim(),
       String(p.email).trim().toLowerCase(),
       String(p.phone).trim(),
+      p.parentName ? String(p.parentName).trim() : null,
+      p.parentPhone ? String(p.parentPhone).trim() : null,
+      p.parentAlertChannel || "BOTH",
       p.branch,
       Number(p.semester),
       String(p.section).toUpperCase(),
@@ -252,6 +272,10 @@ app.post("/api/students", requireAuth, async (c) => {
       name: String(p.name).trim(),
       email: String(p.email).trim().toLowerCase(),
       phone: String(p.phone).trim(),
+      parentName: p.parentName ? String(p.parentName).trim() : null,
+      parentPhone: p.parentPhone ? String(p.parentPhone).trim() : null,
+      parentAlertChannel: p.parentAlertChannel || "BOTH",
+      faceEnrolled: false,
       branch: p.branch,
       semester: Number(p.semester),
       section: String(p.section).toUpperCase(),
@@ -274,6 +298,9 @@ app.put("/api/students/:id", requireAuth, async (c) => {
   const enrollmentNo = String(p.enrollmentNo ?? cur.enrollment_no).trim().toUpperCase();
   const email = String(p.email ?? cur.email).trim().toLowerCase();
   const phone = String(p.phone ?? cur.phone).trim();
+  const parentName = p.parentName !== undefined ? (p.parentName ? String(p.parentName).trim() : null) : cur.parent_name;
+  const parentPhone = p.parentPhone !== undefined ? (p.parentPhone ? String(p.parentPhone).trim() : null) : cur.parent_phone;
+  const parentAlertChannel = p.parentAlertChannel ?? cur.parent_alert_channel ?? "BOTH";
   const branch = p.branch ?? cur.branch;
   const semester = p.semester ?? cur.semester;
   const section = p.section ? String(p.section).toUpperCase() : cur.section;
@@ -281,8 +308,8 @@ app.put("/api/students/:id", requireAuth, async (c) => {
   const active = p.active ?? cur.active;
 
   await pool.query(
-    `UPDATE students SET name=$1, enrollment_no=$2, email=$3, phone=$4, branch=$5, semester=$6, section=$7, class_id=$8, active=$9 WHERE id=$10`,
-    [name, enrollmentNo, email, phone, branch, Number(semester), section, classId, Boolean(active), id]
+    `UPDATE students SET name=$1, enrollment_no=$2, email=$3, phone=$4, parent_name=$5, parent_phone=$6, parent_alert_channel=$7, branch=$8, semester=$9, section=$10, class_id=$11, active=$12 WHERE id=$13`,
+    [name, enrollmentNo, email, phone, parentName, parentPhone, parentAlertChannel, branch, Number(semester), section, classId, Boolean(active), id]
   );
   if (p.password && String(p.password).trim().length > 0) {
     if (String(p.password).length < 6) throw new ApiError(400, "New password must be at least 6 characters.");
@@ -296,7 +323,22 @@ app.put("/api/students/:id", requireAuth, async (c) => {
   } else {
     await pool.query("UPDATE users SET name=$1, email=$2 WHERE person_id=$3 AND role='STUDENT'", [name, email, id]);
   }
-  return c.json({ id, enrollmentNo, name, email, phone, branch, semester: Number(semester), section, classId, active: Boolean(active) });
+  return c.json({
+    id,
+    enrollmentNo,
+    name,
+    email,
+    phone,
+    parentName,
+    parentPhone,
+    parentAlertChannel,
+    faceEnrolled: Boolean(cur.face_descriptor_json && String(cur.face_descriptor_json).trim().length > 2),
+    branch,
+    semester: Number(semester),
+    section,
+    classId,
+    active: Boolean(active),
+  });
 });
 
 app.delete("/api/students/:id", requireAuth, async (c) => {
@@ -1004,18 +1046,7 @@ app.delete("/api/notices/:id", requireAuth, async (c) => {
 });
 
 // ==================== TIMETABLE ====================
-const TIMETABLE_DIRECTORY = [
-  { srNo: 1, subjectType: "Theory", subjectName: "MATH IV", subjectCode: "BAS 303", employeeCode: "200432", teacherName: "PRIYANKA KUMARI", department: "ASH" },
-  { srNo: 2, subjectType: "Theory", subjectName: "CYBER SECURITY", subjectCode: "BCC 301", employeeCode: "200914", teacherName: "NEHA TOMAR", department: "CSE-AIML" },
-  { srNo: 3, subjectType: "Theory", subjectName: "DATA STRUCTURE", subjectCode: "BCS 301", employeeCode: "200876", teacherName: "ARPITA SINGH", department: "CSE-AIML" },
-  { srNo: 4, subjectType: "Theory", subjectName: "COA", subjectCode: "BCS 302", employeeCode: "201147", teacherName: "SHIVAM CHAUDHARY", department: "ECE" },
-  { srNo: 5, subjectType: "Theory", subjectName: "DSTL", subjectCode: "BCS 303", employeeCode: "200087", teacherName: "NEERAJ KUMAR", department: "CSE-AIML" },
-  { srNo: 6, subjectType: "Theory", subjectName: "UHV", subjectCode: "BVE 301", employeeCode: "200045", teacherName: "PRAVEEN GAUTAM", department: "ME" },
-  { srNo: 10, subjectType: "Practical", subjectName: "MINI PROJECT", subjectCode: "BCC 351", employeeCode: "200914", teacherName: "NEHA TOMAR", department: "CSE-AIML" },
-  { srNo: 13, subjectType: "Practical", subjectName: "DS LAB", subjectCode: "BCS351", employeeCode: "200876", teacherName: "ARPITA SINGH", department: "CSE-AIML" },
-];
-
-async function handleTimeTable(c: any, requestedClassId?: string) {
+async function buildTimeTablePayload(c: any, requestedClassId?: string) {
   const user = currentUser(c);
   let classId = requestedClassId || c.req.query("classId");
   let studentName = "VISHAL KUMAR YADAV (250153137)";
@@ -1032,7 +1063,9 @@ async function handleTimeTable(c: any, requestedClassId?: string) {
 
   const clsRes = classId
     ? await pool.query("SELECT * FROM college_classes WHERE id = $1", [classId])
-    : await pool.query("SELECT * FROM college_classes ORDER BY id ASC LIMIT 1");
+    : await pool.query("SELECT * FROM college_classes WHERE id = 'c_aiml_e'").then((r) =>
+        r.rowCount ? r : pool.query("SELECT * FROM college_classes ORDER BY id ASC LIMIT 1")
+      );
   const cls = clsRes.rows[0];
   const entriesRes = cls
     ? await pool.query(
@@ -1041,7 +1074,7 @@ async function handleTimeTable(c: any, requestedClassId?: string) {
       )
     : await pool.query("SELECT * FROM timetable_entries ORDER BY day_of_week ASC, slot_index ASC");
 
-  return c.json({
+  return {
     classId: cls?.id ?? "c_aiml_e",
     className: cls?.name ?? "AIML-E 3(G2)",
     branch: cls?.branch ?? "CSE-AIML",
@@ -1066,11 +1099,71 @@ async function handleTimeTable(c: any, requestedClassId?: string) {
       isBreak: e.is_break,
     })),
     directory: TIMETABLE_DIRECTORY,
-  });
+  };
 }
 
-app.get("/api/timetable", requireAuth, (c) => handleTimeTable(c));
-app.get("/api/timetable/:classId", requireAuth, (c) => handleTimeTable(c, c.req.param("classId")));
+app.get("/api/timetable", requireAuth, async (c) => c.json(await buildTimeTablePayload(c)));
+
+app.get("/api/timetable/export", requireAuth, async (c) => {
+  const classId = c.req.query("classId") || "c_aiml_e";
+  const entriesRes = await pool.query(
+    "SELECT * FROM timetable_entries WHERE class_id = $1 ORDER BY day_of_week ASC, slot_index ASC",
+    [classId]
+  );
+  const csv = exportTimeTableToCsv(entriesRes.rows);
+  return c.body(csv, 200, {
+    "Content-Type": "text/csv; charset=utf-8",
+    "Content-Disposition": 'attachment; filename="timetable.csv"',
+  });
+});
+
+app.post("/api/timetable/import", requireAuth, async (c) => {
+  const user = currentUser(c);
+  if (user.role !== "ADMIN" && user.role !== "TEACHER") {
+    throw new ApiError(403, "Only admins or teachers can import timetables.");
+  }
+  const body = await c.req.parseBody();
+  const file = body["file"];
+  if (!file || typeof file === "string") {
+    throw new ApiError(400, "Please select a non-empty CSV file.");
+  }
+  const csvContent = await file.text();
+  if (!csvContent.trim()) {
+    throw new ApiError(400, "Uploaded CSV file is empty.");
+  }
+
+  let classId = c.req.query("classId");
+  if (!classId) {
+    const first = await pool.query("SELECT id FROM college_classes WHERE id = 'c_aiml_e'");
+    classId = first.rows[0]?.id ?? (await pool.query("SELECT id FROM college_classes ORDER BY id ASC LIMIT 1")).rows[0]?.id;
+  }
+  if (!classId) throw new ApiError(404, "No target class found.");
+
+  const clsRes = await pool.query("SELECT * FROM college_classes WHERE id = $1", [classId]);
+  if (!clsRes.rows[0]) throw new ApiError(404, `Class not found: ${classId}`);
+
+  const parsed = parseTimeTableCsv(classId, csvContent);
+  if (parsed.length === 0) {
+    throw new ApiError(400, "No valid timetable entries were found in the CSV file.");
+  }
+  const importedCount = await saveTimeTableEntries(pool, classId, parsed);
+  const timetable = await buildTimeTablePayload(c, classId);
+
+  return c.json({
+    classId,
+    className: clsRes.rows[0].name,
+    importedCount,
+    message: `Imported ${importedCount} timetable entries for ${clsRes.rows[0].name}.`,
+    timetable,
+  });
+});
+
+app.get("/api/timetable/:classId", requireAuth, async (c) =>
+  c.json(await buildTimeTablePayload(c, c.req.param("classId")))
+);
+
+// ==================== SMART AI ATTENDANCE & PARENT ALERTS ====================
+registerSmartRoutes(app, pool, requireAuth);
 
 // ==================== SYSTEM ====================
 app.post("/api/system/reset-demo", requireAuth, async (c) => {
