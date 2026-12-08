@@ -33,4 +33,7 @@ public class Teacher {
 
     @Column(nullable = false)
     private boolean active;
+
+    @Column(length = 64)
+    private String institutionId;
 }

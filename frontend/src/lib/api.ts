@@ -32,9 +32,17 @@ import {
   type User,
   type AdminStats,
   type CameraDetectionLogItem,
+  type ConsentRecordItem,
+  type MyPrivacyData,
   type Notice,
   type NoticePayload,
   type ParentAlertLogItem,
+  type PrivacyAuditLogItem,
+  type PrivacyComplaintItem,
+  type PrivacyPolicyMetadata,
+  type PrivacyRequestItem,
+  type RetentionPolicyItem,
+  type SecurityIncidentItem,
   type SmartAttendanceConfig,
   type SmartAttendanceStatus,
   type SmartEvaluateResponse,
@@ -441,6 +449,102 @@ export const api = {
         classId,
         date,
       });
+    },
+  },
+
+  privacy: {
+    async getPolicy(): Promise<PrivacyPolicyMetadata> {
+      return get<PrivacyPolicyMetadata>(`${BASE}/privacy/policy`, null);
+    },
+    async getMyData(token: string | null): Promise<MyPrivacyData> {
+      return get<MyPrivacyData>(`${BASE}/privacy/my-data`, token);
+    },
+    async exportData(token: string | null, format: "JSON" | "CSV" = "JSON"): Promise<{ exportedAt: string; format: string; data: unknown }> {
+      return post(`${BASE}/privacy/data-export?format=${encodeURIComponent(format)}`, token);
+    },
+    async grantConsent(token: string | null, purposeCode: string, noticeVersion?: string): Promise<ConsentRecordItem> {
+      return post<ConsentRecordItem>(`${BASE}/privacy/consents`, token, { purposeCode, noticeVersion });
+    },
+    async withdrawConsent(token: string | null, purposeCode: string): Promise<ConsentRecordItem> {
+      return post<ConsentRecordItem>(`${BASE}/privacy/consents/withdraw`, token, { purposeCode });
+    },
+    async createRequest(
+      token: string | null,
+      requestType: "ACCESS_EXPORT" | "CORRECTION" | "ERASURE",
+      details?: Record<string, unknown>,
+    ): Promise<PrivacyRequestItem> {
+      return post<PrivacyRequestItem>(`${BASE}/privacy/requests`, token, { requestType, details });
+    },
+    async reviewRequest(
+      token: string | null,
+      id: string,
+      status: PrivacyRequestItem["status"],
+      resolutionNote?: string,
+    ): Promise<PrivacyRequestItem> {
+      return put<PrivacyRequestItem>(`${BASE}/admin/privacy/requests/${id}`, token, { status, resolutionNote });
+    },
+    async createComplaint(
+      token: string | null,
+      payload: { category: string; subject: string; description: string; attachmentRef?: string },
+    ): Promise<PrivacyComplaintItem> {
+      return post<PrivacyComplaintItem>(`${BASE}/privacy/complaints`, token, payload);
+    },
+    async respondComplaint(
+      token: string | null,
+      id: string,
+      status: string,
+      responseText: string,
+    ): Promise<PrivacyComplaintItem> {
+      return put<PrivacyComplaintItem>(`${BASE}/admin/privacy/complaints/${id}`, token, { status, responseText });
+    },
+    async getRetention(token: string | null): Promise<RetentionPolicyItem[]> {
+      return get<RetentionPolicyItem[]>(`${BASE}/admin/privacy/retention`, token);
+    },
+    async updateRetention(
+      token: string | null,
+      payload: {
+        dataCategory: string;
+        retentionDays: number;
+        legalBasis: string;
+        autoDeleteEnabled: boolean;
+        anonymizeOnExpiry: boolean;
+      },
+    ): Promise<RetentionPolicyItem> {
+      return put<RetentionPolicyItem>(`${BASE}/admin/privacy/retention`, token, payload);
+    },
+    async runRetention(token: string | null): Promise<{ executedAt: string; cleanedRecords: number }> {
+      return post(`${BASE}/admin/privacy/retention/run`, token);
+    },
+    async getIncidents(token: string | null): Promise<SecurityIncidentItem[]> {
+      return get<SecurityIncidentItem[]>(`${BASE}/admin/security/incidents`, token);
+    },
+    async createIncident(
+      token: string | null,
+      payload: {
+        title: string;
+        severity: string;
+        affectedCategories: string;
+        affectedUserCount: number;
+        containmentActions?: string;
+      },
+    ): Promise<SecurityIncidentItem> {
+      return post<SecurityIncidentItem>(`${BASE}/admin/security/incidents`, token, payload);
+    },
+    async updateIncident(
+      token: string | null,
+      id: string,
+      payload: {
+        status?: string;
+        containmentActions?: string;
+        remediationDetails?: string;
+        dpbNotified?: boolean;
+        individualsNotified?: boolean;
+      },
+    ): Promise<SecurityIncidentItem> {
+      return put<SecurityIncidentItem>(`${BASE}/admin/security/incidents/${id}`, token, payload);
+    },
+    async getAuditLogs(token: string | null): Promise<PrivacyAuditLogItem[]> {
+      return get<PrivacyAuditLogItem[]>(`${BASE}/admin/privacy/audit-logs`, token);
     },
   },
 };

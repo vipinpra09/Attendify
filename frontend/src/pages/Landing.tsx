@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight, BarChart3, Bell, Building2, CalendarDays, Camera, Check,
   CheckCircle2, Copy, GraduationCap, Layers, LogIn, Mail, Play, Rocket,
@@ -596,6 +596,12 @@ export default function Landing() {
       <footer id="footer" className="border-t border-slate-200/80 bg-white/85">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 flex flex-wrap items-center justify-between gap-4 text-[12.5px] font-semibold text-slate-500">
           <Logo />
+          <div className="flex flex-wrap items-center gap-4">
+            <Link to="/privacy-policy" className="hover:text-blue-600">Privacy Policy</Link>
+            <Link to="/ai-camera-privacy" className="hover:text-blue-600">AI Camera Privacy</Link>
+            <Link to="/data-retention-policy" className="hover:text-blue-600">Retention</Link>
+            <Link to="/terms-and-conditions" className="hover:text-blue-600">Terms</Link>
+          </div>
           <a
             href={`mailto:${CONTACT_EMAIL}`}
             className="inline-flex items-center gap-1.5 text-slate-600 hover:text-blue-600 transition-colors"

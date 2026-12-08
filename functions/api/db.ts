@@ -38,6 +38,102 @@ async function ensureSmartSchema(): Promise<void> {
     ALTER TABLE students ADD COLUMN IF NOT EXISTS parent_alert_channel VARCHAR(20) DEFAULT 'BOTH';
     ALTER TABLE students ADD COLUMN IF NOT EXISTS face_descriptor_json TEXT;
     ALTER TABLE students ADD COLUMN IF NOT EXISTS face_registered_at TIMESTAMPTZ;
+    ALTER TABLE students ADD COLUMN IF NOT EXISTS institution_id VARCHAR(64) DEFAULT 'default_inst';
+    ALTER TABLE students ADD COLUMN IF NOT EXISTS is_minor BOOLEAN DEFAULT FALSE;
+    ALTER TABLE students ADD COLUMN IF NOT EXISTS guardian_name VARCHAR(120);
+    ALTER TABLE students ADD COLUMN IF NOT EXISTS guardian_verified_at TIMESTAMPTZ;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS institution_id VARCHAR(64) DEFAULT 'default_inst';
+    ALTER TABLE teachers ADD COLUMN IF NOT EXISTS institution_id VARCHAR(64) DEFAULT 'default_inst';
+    ALTER TABLE college_classes ADD COLUMN IF NOT EXISTS institution_id VARCHAR(64) DEFAULT 'default_inst';
+
+    CREATE TABLE IF NOT EXISTS consent_records (
+      id VARCHAR(96) PRIMARY KEY,
+      user_id VARCHAR(64) NOT NULL,
+      institution_id VARCHAR(64) NOT NULL DEFAULT 'default_inst',
+      purpose_code VARCHAR(80) NOT NULL,
+      purpose_title VARCHAR(200) NOT NULL,
+      notice_version VARCHAR(40) NOT NULL,
+      lawful_basis VARCHAR(60) NOT NULL,
+      status VARCHAR(20) NOT NULL,
+      granted_at TIMESTAMPTZ,
+      withdrawn_at TIMESTAMPTZ,
+      ip_address VARCHAR(64),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (user_id, purpose_code)
+    );
+
+    CREATE TABLE IF NOT EXISTS privacy_requests (
+      id VARCHAR(96) PRIMARY KEY,
+      user_id VARCHAR(64) NOT NULL,
+      institution_id VARCHAR(64) NOT NULL DEFAULT 'default_inst',
+      request_type VARCHAR(30) NOT NULL,
+      status VARCHAR(20) NOT NULL,
+      details_json TEXT,
+      retention_check_note TEXT,
+      resolution_note TEXT,
+      reviewed_by VARCHAR(64),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS privacy_complaints (
+      id VARCHAR(96) PRIMARY KEY,
+      user_id VARCHAR(64) NOT NULL,
+      institution_id VARCHAR(64) NOT NULL DEFAULT 'default_inst',
+      category VARCHAR(60) NOT NULL,
+      subject VARCHAR(200) NOT NULL,
+      description TEXT NOT NULL,
+      attachment_ref VARCHAR(255),
+      status VARCHAR(30) NOT NULL,
+      response_text TEXT,
+      responded_by VARCHAR(64),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS data_retention_policies (
+      id VARCHAR(96) PRIMARY KEY,
+      institution_id VARCHAR(64) NOT NULL DEFAULT 'default_inst',
+      data_category VARCHAR(80) NOT NULL,
+      retention_days INT NOT NULL DEFAULT 0,
+      legal_basis VARCHAR(200) NOT NULL,
+      auto_delete_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+      anonymize_on_expiry BOOLEAN NOT NULL DEFAULT TRUE,
+      updated_by VARCHAR(64),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (institution_id, data_category)
+    );
+
+    CREATE TABLE IF NOT EXISTS security_incidents (
+      id VARCHAR(96) PRIMARY KEY,
+      institution_id VARCHAR(64) NOT NULL DEFAULT 'default_inst',
+      title VARCHAR(200) NOT NULL,
+      severity VARCHAR(20) NOT NULL,
+      affected_categories VARCHAR(255) NOT NULL,
+      affected_user_count INT NOT NULL DEFAULT 0,
+      status VARCHAR(30) NOT NULL,
+      containment_actions TEXT,
+      remediation_details TEXT,
+      dpb_notified BOOLEAN NOT NULL DEFAULT FALSE,
+      dpb_notified_at TIMESTAMPTZ,
+      individuals_notified BOOLEAN NOT NULL DEFAULT FALSE,
+      individuals_notified_at TIMESTAMPTZ,
+      reported_by VARCHAR(64),
+      detected_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS privacy_audit_logs (
+      id VARCHAR(96) PRIMARY KEY,
+      institution_id VARCHAR(64) NOT NULL DEFAULT 'default_inst',
+      actor_user_id VARCHAR(64) NOT NULL,
+      actor_role VARCHAR(30) NOT NULL,
+      action VARCHAR(80) NOT NULL,
+      target_type VARCHAR(60),
+      target_id VARCHAR(96),
+      details TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
 
     CREATE TABLE IF NOT EXISTS smart_attendance_configs (
       id VARCHAR(64) PRIMARY KEY,

@@ -419,6 +419,123 @@ export interface SmartEvaluateResponse {
   alerts: ParentAlertLogItem[];
 }
 
+export interface PrivacyPurposeInfo {
+  purposeCode: string;
+  title: string;
+  description: string;
+  lawfulBasis: string;
+  optional: boolean;
+  noticeVersion: string;
+}
+
+export interface PrivacyPolicyMetadata {
+  dataFiduciaryName: string;
+  dataFiduciaryAddress: string;
+  grievanceOfficerName: string;
+  grievanceOfficerEmail: string;
+  noticeVersion: string;
+  legalFrameworkNote: string;
+  purposes: PrivacyPurposeInfo[];
+  processors: { name: string; role: string; data: string }[];
+}
+
+export interface ConsentRecordItem {
+  id: string;
+  purposeCode: string;
+  purposeTitle: string;
+  noticeVersion: string;
+  lawfulBasis: string;
+  status: "GRANTED" | "WITHDRAWN";
+  grantedAt?: string;
+  withdrawnAt?: string;
+  updatedAt: string;
+}
+
+export interface PrivacyRequestItem {
+  id: string;
+  userId: string;
+  institutionId: string;
+  requestType: "ACCESS_EXPORT" | "CORRECTION" | "ERASURE";
+  status: "SUBMITTED" | "IN_REVIEW" | "APPROVED" | "COMPLETED" | "REJECTED" | "RESTRICTED";
+  detailsJson?: string;
+  retentionCheckNote?: string;
+  resolutionNote?: string;
+  reviewedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PrivacyComplaintItem {
+  id: string;
+  userId: string;
+  institutionId: string;
+  category: string;
+  subject: string;
+  description: string;
+  attachmentRef?: string;
+  status: string;
+  responseText?: string;
+  respondedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RetentionPolicyItem {
+  id: string;
+  institutionId: string;
+  dataCategory: string;
+  retentionDays: number;
+  legalBasis: string;
+  autoDeleteEnabled: boolean;
+  anonymizeOnExpiry: boolean;
+  updatedAt: string;
+}
+
+export interface SecurityIncidentItem {
+  id: string;
+  institutionId: string;
+  title: string;
+  severity: string;
+  affectedCategories: string;
+  affectedUserCount: number;
+  status: string;
+  containmentActions?: string;
+  remediationDetails?: string;
+  dpbNotified: boolean;
+  dpbNotifiedAt?: string;
+  individualsNotified: boolean;
+  individualsNotifiedAt?: string;
+  reportedBy?: string;
+  detectedAt: string;
+  updatedAt: string;
+}
+
+export interface PrivacyAuditLogItem {
+  id: string;
+  actorUserId: string;
+  actorRole: string;
+  action: string;
+  targetType?: string;
+  targetId?: string;
+  details?: string;
+  createdAt: string;
+}
+
+export interface MyPrivacyData {
+  userId: string;
+  name: string;
+  email: string;
+  role: string;
+  institutionId: string;
+  personId?: string;
+  profile: Record<string, unknown>;
+  attendanceSummary: Record<string, unknown>;
+  cameraDetectionCount: number;
+  consents: ConsentRecordItem[];
+  requests: PrivacyRequestItem[];
+  complaints: PrivacyComplaintItem[];
+}
+
 /* =========================================================
    Utilities
    ========================================================= */

@@ -22,6 +22,7 @@ import {
   saveTimeTableEntries,
 } from "./smart";
 import { registerSmartRoutes } from "./smartRoutes";
+import { registerPrivacyRoutes } from "./privacyRoutes";
 
 const app = new Hono();
 
@@ -1164,6 +1165,9 @@ app.get("/api/timetable/:classId", requireAuth, async (c) =>
 
 // ==================== SMART AI ATTENDANCE & PARENT ALERTS ====================
 registerSmartRoutes(app, pool, requireAuth);
+
+// ==================== DPDP PRIVACY & GOVERNANCE ====================
+registerPrivacyRoutes(app, pool, requireAuth);
 
 // ==================== SYSTEM ====================
 app.post("/api/system/reset-demo", requireAuth, async (c) => {

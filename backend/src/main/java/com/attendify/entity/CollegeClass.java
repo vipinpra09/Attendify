@@ -30,4 +30,7 @@ public class CollegeClass {
 
     @Column(nullable = false)
     private String academicYear;
+
+    @Column(length = 64)
+    private String institutionId;
 }

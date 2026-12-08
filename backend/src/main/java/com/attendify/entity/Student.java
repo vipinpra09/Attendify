@@ -61,4 +61,14 @@ public class Student {
     private String faceDescriptorJson;
 
     private Instant faceRegisteredAt;
+
+    @Column(length = 64)
+    private String institutionId;
+
+    private Boolean isMinor;
+
+    @Column(length = 120)
+    private String guardianName;
+
+    private Instant guardianVerifiedAt;
 }

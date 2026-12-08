@@ -13,6 +13,8 @@ import { HistoryPage, ProfilePage, ReportsPage } from "./pages/SharedPages";
 import { NoticesPage } from "./pages/NoticesPage";
 import { TimeTablePage } from "./pages/TimeTablePage";
 import { SmartAttendancePage } from "./pages/SmartAttendancePage";
+import { PrivacyCenterPage } from "./pages/PrivacyCenterPage";
+import { PolicyPage } from "./pages/PrivacyPoliciesPage";
 import type { Role } from "./lib/types";
 
 function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
@@ -26,6 +28,14 @@ function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
   if (!ready) return <FullScreenLoader />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   if (user.role !== role) return <Navigate to={homeFor(user.role)} replace />;
+  return <>{children}</>;
+}
+
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { user, ready } = useAuth();
+  const location = useLocation();
+  if (!ready) return <FullScreenLoader />;
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   return <>{children}</>;
 }
 
@@ -62,6 +72,13 @@ export default function App() {
             <Route path="/student/history" element={<RequireRole role="STUDENT"><HistoryPage /></RequireRole>} />
             <Route path="/student/notices" element={<RequireRole role="STUDENT"><NoticesPage /></RequireRole>} />
             <Route path="/student/profile" element={<RequireRole role="STUDENT"><ProfilePage /></RequireRole>} />
+
+            <Route path="/privacy-center" element={<RequireAuth><PrivacyCenterPage /></RequireAuth>} />
+            <Route path="/privacy-policy" element={<PolicyPage kind="privacy" />} />
+            <Route path="/data-processing-policy" element={<PolicyPage kind="processing" />} />
+            <Route path="/data-retention-policy" element={<PolicyPage kind="retention" />} />
+            <Route path="/ai-camera-privacy" element={<PolicyPage kind="camera" />} />
+            <Route path="/terms-and-conditions" element={<PolicyPage kind="terms" />} />
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3, BookOpen, Calendar, Camera, ClipboardCheck, GraduationCap, History, Layers,
-  LayoutDashboard, LogOut, Menu, ScanFace, School, Search, UserRound, Users, X, Bell, AlertTriangle,
+  LayoutDashboard, LogOut, Menu, ScanFace, School, Search, ShieldCheck, UserRound, Users, X, Bell, AlertTriangle,
   CalendarDays, CheckCircle2, ArrowRight, ArrowUpRight,
   type LucideIcon,
 } from "lucide-react";
@@ -24,6 +24,7 @@ const NAV: Record<Role, NavItem[]> = {
     { to: "/admin/smart-attendance", label: "AI Camera & Alerts", icon: ScanFace },
     { to: "/admin/notices", label: "Notices", icon: Bell },
     { to: "/admin/reports", label: "Reports", icon: BarChart3 },
+    { to: "/privacy-center", label: "Privacy Center", icon: ShieldCheck },
   ],
   TEACHER: [
     { to: "/teacher", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -34,6 +35,7 @@ const NAV: Record<Role, NavItem[]> = {
     { to: "/teacher/notices", label: "Notices", icon: Bell },
     { to: "/teacher/reports", label: "Reports", icon: BarChart3 },
     { to: "/teacher/profile", label: "Profile", icon: UserRound },
+    { to: "/privacy-center", label: "Privacy Center", icon: ShieldCheck },
   ],
   STUDENT: [
     { to: "/student", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -41,6 +43,7 @@ const NAV: Record<Role, NavItem[]> = {
     { to: "/student/history", label: "My History", icon: History },
     { to: "/student/notices", label: "Notices", icon: Bell },
     { to: "/student/profile", label: "Profile", icon: UserRound },
+    { to: "/privacy-center", label: "Privacy Center", icon: ShieldCheck },
   ],
 };
 

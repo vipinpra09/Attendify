@@ -29,11 +29,14 @@ public class AppUser {
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 16)
+    @Column(nullable = false, length = 32)
     private Role role;
 
     @Column(length = 64)
     private String personId;
+
+    @Column(length = 64)
+    private String institutionId;
 
     @Column(nullable = false)
     private Instant createdAt;

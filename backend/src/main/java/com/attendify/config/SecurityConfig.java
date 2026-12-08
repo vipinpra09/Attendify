@@ -92,8 +92,8 @@ public class SecurityConfig {
                         // Allow browser CORS preflight requests
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                        // Login does not require JWT
-                        .requestMatchers("/api/auth/login").permitAll()
+                        // Login & public privacy policy metadata do not require JWT
+                        .requestMatchers("/api/auth/login", "/api/privacy/policy").permitAll()
 
                         // Other API endpoints require authentication
                         .requestMatchers("/api/**").authenticated()
