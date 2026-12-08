@@ -45,6 +45,10 @@ async function ensureSmartSchema(): Promise<void> {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS institution_id VARCHAR(64) DEFAULT 'default_inst';
     ALTER TABLE teachers ADD COLUMN IF NOT EXISTS institution_id VARCHAR(64) DEFAULT 'default_inst';
     ALTER TABLE college_classes ADD COLUMN IF NOT EXISTS institution_id VARCHAR(64) DEFAULT 'default_inst';
+    ALTER TABLE notices ADD COLUMN IF NOT EXISTS attachment_name VARCHAR(255);
+    ALTER TABLE notices ADD COLUMN IF NOT EXISTS attachment_type VARCHAR(120);
+    ALTER TABLE notices ADD COLUMN IF NOT EXISTS attachment_size BIGINT;
+    ALTER TABLE notices ADD COLUMN IF NOT EXISTS attachment_data TEXT;
 
     CREATE TABLE IF NOT EXISTS consent_records (
       id VARCHAR(96) PRIMARY KEY,

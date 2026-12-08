@@ -983,6 +983,10 @@ app.get("/api/notices", requireAuth, async (c) => {
       postedByName: r.posted_by_name,
       postedByRole: r.posted_by_role,
       createdAt: new Date(r.created_at).toISOString(),
+      attachmentName: r.attachment_name ?? null,
+      attachmentType: r.attachment_type ?? null,
+      attachmentSize: r.attachment_size ? Number(r.attachment_size) : null,
+      attachmentData: r.attachment_data ?? null,
     }))
   );
 });
@@ -999,9 +1003,29 @@ app.post("/api/notices", requireAuth, async (c) => {
   const id = uid("notice");
   const now = new Date().toISOString();
   const priority = String(p.priority ?? "NORMAL").toUpperCase() === "URGENT" ? "URGENT" : "NORMAL";
+
+  let attachmentName: string | null = null;
+  let attachmentType: string | null = null;
+  let attachmentSize: number | null = null;
+  let attachmentData: string | null = null;
+
+  if (p.attachmentData && String(p.attachmentData).trim()) {
+    if (String(p.attachmentData).length > 7_500_000) {
+      throw new ApiError(400, "Attachment exceeds 5 MB limit.");
+    }
+    attachmentName = p.attachmentName ? String(p.attachmentName).trim() : "attachment";
+    attachmentType = p.attachmentType ? String(p.attachmentType).trim() : "application/octet-stream";
+    const lowerName = attachmentName.toLowerCase();
+    if (lowerName.endsWith(".exe") || lowerName.endsWith(".js") || lowerName.endsWith(".html") || lowerName.endsWith(".htm") || lowerName.endsWith(".svg")) {
+      throw new ApiError(400, "Unsupported attachment file type.");
+    }
+    attachmentSize = p.attachmentSize ? Number(p.attachmentSize) : null;
+    attachmentData = String(p.attachmentData);
+  }
+
   await pool.query(
-    `INSERT INTO notices (id, title, content, target_type, target_class_id, target_student_id, priority, posted_by_id, posted_by_name, posted_by_role, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+    `INSERT INTO notices (id, title, content, target_type, target_class_id, target_student_id, priority, posted_by_id, posted_by_name, posted_by_role, created_at, attachment_name, attachment_type, attachment_size, attachment_data)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
     [
       id,
       p.title.trim(),
@@ -1014,6 +1038,10 @@ app.post("/api/notices", requireAuth, async (c) => {
       user.name,
       user.role,
       now,
+      attachmentName,
+      attachmentType,
+      attachmentSize,
+      attachmentData,
     ]
   );
   return c.json(
@@ -1029,6 +1057,10 @@ app.post("/api/notices", requireAuth, async (c) => {
       postedByName: user.name,
       postedByRole: user.role,
       createdAt: now,
+      attachmentName,
+      attachmentType,
+      attachmentSize,
+      attachmentData,
     },
     201
   );

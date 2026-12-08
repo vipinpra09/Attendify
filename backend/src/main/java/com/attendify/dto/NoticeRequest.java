@@ -28,4 +28,12 @@ public class NoticeRequest {
     private String targetStudentId;
 
     private String priority;
+
+    private String attachmentName;
+
+    private String attachmentType;
+
+    private Long attachmentSize;
+
+    private String attachmentData;
 }

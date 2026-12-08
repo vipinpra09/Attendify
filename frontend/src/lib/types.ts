@@ -259,6 +259,10 @@ export interface Notice {
   postedByName: string;
   postedByRole: Role;
   createdAt: string;
+  attachmentName?: string | null;
+  attachmentType?: string | null;
+  attachmentSize?: number | null;
+  attachmentData?: string | null;
 }
 
 export interface NoticePayload {
@@ -268,6 +272,10 @@ export interface NoticePayload {
   targetClassId?: string | null;
   targetStudentId?: string | null;
   priority?: string;
+  attachmentName?: string | null;
+  attachmentType?: string | null;
+  attachmentSize?: number | null;
+  attachmentData?: string | null;
 }
 
 /* ---------- timetable ---------- */

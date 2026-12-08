@@ -1,17 +1,21 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
   Bell,
   Calendar,
   CheckCircle2,
+  Download,
+  FileText,
   Globe,
+  Paperclip,
   Plus,
   School,
   Send,
   Trash2,
   User,
   UserCheck,
+  X,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -69,6 +73,8 @@ export function NoticesPage() {
   const [targetClassId, setTargetClassId] = useState("");
   const [targetStudentId, setTargetStudentId] = useState("");
   const [studentSearch, setStudentSearch] = useState("");
+  const [attachment, setAttachment] = useState<{ name: string; type: string; size: number; data: string } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   // Delete confirm state
@@ -118,6 +124,10 @@ export function NoticesPage() {
         targetClassId: targetType === "CLASS" ? targetClassId : undefined,
         targetStudentId: targetType === "STUDENT" ? targetStudentId : undefined,
         priority,
+        attachmentName: attachment?.name ?? null,
+        attachmentType: attachment?.type ?? null,
+        attachmentSize: attachment?.size ?? null,
+        attachmentData: attachment?.data ?? null,
       };
 
       await api.notices.create(token, payload);
@@ -155,6 +165,35 @@ export function NoticesPage() {
     setTargetClassId(classes[0]?.id ?? "");
     setTargetStudentId("");
     setStudentSearch("");
+    setAttachment(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleFileChange = (file: File | null) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.push("error", "Attachment must be 5 MB or smaller.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+    const lower = file.name.toLowerCase();
+    if (lower.endsWith(".exe") || lower.endsWith(".js") || lower.endsWith(".html") || lower.endsWith(".htm") || lower.endsWith(".svg")) {
+      toast.push("error", "Unsupported file type. Allowed: PDF, images, TXT, CSV, Word, Excel, PowerPoint.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setAttachment({
+          name: file.name,
+          type: file.type || "application/octet-stream",
+          size: file.size,
+          data: reader.result,
+        });
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const filteredStudents = useMemo(() => {
@@ -403,6 +442,32 @@ export function NoticesPage() {
                     <p className="text-[14px] text-slate-600 leading-relaxed whitespace-pre-line">
                       {n.content}
                     </p>
+
+                    {n.attachmentName && n.attachmentData && (
+                      <div className="pt-2 space-y-2">
+                        {n.attachmentType?.startsWith("image/") && (
+                          <img
+                            src={n.attachmentData}
+                            alt={n.attachmentName}
+                            className="max-h-56 rounded-xl border border-slate-200 object-contain bg-slate-50"
+                          />
+                        )}
+                        <a
+                          href={n.attachmentData}
+                          download={n.attachmentName}
+                          className="inline-flex items-center gap-2 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 px-3 py-2 text-[12.5px] font-bold text-night-900 transition-colors"
+                        >
+                          <FileText className="w-4 h-4 text-blue-600 shrink-0" />
+                          <span className="truncate max-w-[240px]">{n.attachmentName}</span>
+                          {n.attachmentSize != null && (
+                            <span className="text-[11px] font-semibold text-slate-400">
+                              ({(n.attachmentSize / 1024).toFixed(0)} KB)
+                            </span>
+                          )}
+                          <Download className="w-3.5 h-3.5 text-slate-500 ml-1" />
+                        </a>
+                      </div>
+                    )}
                   </div>
 
                   {canDelete && (
@@ -557,6 +622,49 @@ export function NoticesPage() {
                 onChange={(e) => setContent(e.target.value)}
                 required
               />
+            </Field>
+
+            <Field label="Attachment (Optional)" hint="PDF, PNG, JPG, WEBP, TXT, CSV, DOC/XLS/PPT · max 5 MB">
+              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="grid place-items-center w-9 h-9 rounded-lg bg-blue-50 text-blue-600 shrink-0">
+                    <Paperclip className="w-4 h-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-bold text-night-900 truncate">
+                      {attachment ? attachment.name : "No file attached"}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {attachment ? `${(attachment.size / 1024).toFixed(1)} KB` : "Attach circular, PDF, or image"}
+                    </p>
+                  </div>
+                </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,.doc,.docx,.xls,.xlsx,.pptx"
+                  className="hidden"
+                  onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
+                />
+                <div className="flex items-center gap-2 shrink-0">
+                  {attachment && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAttachment(null);
+                        if (fileInputRef.current) fileInputRef.current.value = "";
+                      }}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-bad-600 hover:bg-bad-50 transition-colors cursor-pointer"
+                      title="Remove attachment"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                  <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
+                    {attachment ? "Change" : "Attach File"}
+                  </Button>
+                </div>
+              </div>
             </Field>
 
             <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">

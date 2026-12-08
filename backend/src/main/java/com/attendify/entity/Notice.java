@@ -53,4 +53,15 @@ public class Notice {
 
     @Column(nullable = false)
     private Instant createdAt;
+
+    @Column(length = 255)
+    private String attachmentName;
+
+    @Column(length = 120)
+    private String attachmentType;
+
+    private Long attachmentSize;
+
+    @Column(columnDefinition = "TEXT")
+    private String attachmentData;
 }

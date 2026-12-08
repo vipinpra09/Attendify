@@ -26,4 +26,8 @@ public class NoticeDto {
     private String postedByName;
     private Role postedByRole;
     private String createdAt;
+    private String attachmentName;
+    private String attachmentType;
+    private Long attachmentSize;
+    private String attachmentData;
 }

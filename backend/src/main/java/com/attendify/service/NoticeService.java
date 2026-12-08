@@ -67,6 +67,23 @@ public class NoticeService {
         String priority = (req.getPriority() != null && req.getPriority().equalsIgnoreCase("URGENT"))
                 ? "URGENT" : "NORMAL";
 
+        String attachmentName = null;
+        String attachmentType = null;
+        Long attachmentSize = null;
+        String attachmentData = null;
+        if (req.getAttachmentData() != null && !req.getAttachmentData().isBlank()) {
+            if (req.getAttachmentData().length() > 7_500_000) {
+                throw ApiException.badRequest("Attachment exceeds 5 MB limit.");
+            }
+            attachmentName = req.getAttachmentName() != null ? req.getAttachmentName().trim() : "attachment";
+            attachmentType = req.getAttachmentType() != null ? req.getAttachmentType().trim() : "application/octet-stream";
+            if (!isAllowedAttachmentType(attachmentType, attachmentName)) {
+                throw ApiException.badRequest("Unsupported attachment file type. Allowed: PDF, PNG, JPG, WEBP, TXT, CSV, DOC/DOCX, XLS/XLSX, PPT/PPTX.");
+            }
+            attachmentSize = req.getAttachmentSize();
+            attachmentData = req.getAttachmentData();
+        }
+
         Notice notice = Notice.builder()
                 .id(IdUtil.uid("notice"))
                 .title(req.getTitle().trim())
@@ -79,6 +96,10 @@ public class NoticeService {
                 .postedByName(principal.getUser().getName())
                 .postedByRole(principal.getRole())
                 .createdAt(Instant.now())
+                .attachmentName(attachmentName)
+                .attachmentType(attachmentType)
+                .attachmentSize(attachmentSize)
+                .attachmentData(attachmentData)
                 .build();
 
         return toDto(noticeRepository.save(notice));
@@ -141,6 +162,32 @@ public class NoticeService {
                 .postedByName(n.getPostedByName())
                 .postedByRole(n.getPostedByRole())
                 .createdAt(n.getCreatedAt() != null ? n.getCreatedAt().toString() : null)
+                .attachmentName(n.getAttachmentName())
+                .attachmentType(n.getAttachmentType())
+                .attachmentSize(n.getAttachmentSize())
+                .attachmentData(n.getAttachmentData())
                 .build();
+    }
+
+    private boolean isAllowedAttachmentType(String mime, String filename) {
+        String m = mime.toLowerCase();
+        String f = filename.toLowerCase();
+        if (f.endsWith(".exe") || f.endsWith(".js") || f.endsWith(".html") || f.endsWith(".htm") || f.endsWith(".svg")) {
+            return false;
+        }
+        return m.equals("application/pdf")
+                || m.equals("image/png")
+                || m.equals("image/jpeg")
+                || m.equals("image/webp")
+                || m.equals("text/plain")
+                || m.equals("text/csv")
+                || m.contains("wordprocessingml")
+                || m.equals("application/msword")
+                || m.contains("spreadsheetml")
+                || m.equals("application/vnd.ms-excel")
+                || m.contains("presentationml")
+                || f.endsWith(".pdf") || f.endsWith(".png") || f.endsWith(".jpg") || f.endsWith(".jpeg")
+                || f.endsWith(".webp") || f.endsWith(".txt") || f.endsWith(".csv")
+                || f.endsWith(".doc") || f.endsWith(".docx") || f.endsWith(".xls") || f.endsWith(".xlsx") || f.endsWith(".pptx");
     }
 }
