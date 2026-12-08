@@ -1,18 +1,32 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  AlertTriangle, ArrowUpRight, BarChart3, Bell, BookOpen, CalendarCheck2,
-  GraduationCap, Inbox, Percent, RefreshCw, School, TrendingUp, Users,
+  AlertTriangle, ArrowRight, BarChart3, CalendarCheck2, Clock,
+  GraduationCap, Inbox, Info, RefreshCw, TrendingUp, Users,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Layout } from "../components/layout";
-import { Badge, Button, Card, Confirm, EmptyState, PctBadge, Progress, StatCard, TableSkeleton, useToast, cn } from "../components/ui";
+import { Badge, Button, Card, Confirm, EmptyState, Progress, TableSkeleton, useToast, cn } from "../components/ui";
 import { Donut, SubjectBars, TrendArea } from "../components/charts";
 import { fmtDay, initials, type AdminStats } from "../lib/types";
 
+function Sparkline({ color, points }: { color: string; points: string }) {
+  return (
+    <svg viewBox="0 0 64 28" className="w-14 h-7 shrink-0" fill="none">
+      <polyline
+        points={points}
+        stroke={color}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export default function AdminDashboard() {
-  const { token, user } = useAuth();
+  const { token } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [stats, setStats] = useState<AdminStats | null>(null);
@@ -33,7 +47,9 @@ export default function AdminDashboard() {
     }
   }, [token]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const doReset = async () => {
     setResetting(true);
@@ -50,232 +66,307 @@ export default function AdminDashboard() {
   };
 
   return (
-    <Layout title="Admin Dashboard" sub="System-wide attendance overview">
-      {/* command banner */}
-      <div className="anim-fade-up mb-5 rounded-2xl night-banner px-6 py-5 flex flex-wrap items-center justify-between gap-4 shadow-[0_14px_36px_-16px_rgba(15,20,46,0.45)]">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-300">
-            Institution Overview
-          </p>
-          <h1 className="font-display font-bold text-white text-[1.45rem] sm:text-[1.6rem] tracking-tight mt-0.5">
-            Welcome back, {user?.name?.split(" ")[0] ?? "Admin"}
-          </h1>
-          <p className="text-[13px] font-medium text-slate-300 mt-0.5">
-            {stats
-              ? `${stats.students} students · ${stats.teachers} faculty · ${stats.lowStudents.length} below 75% threshold`
-              : "Loading real-time campus attendance metrics…"}
+    <Layout title="Admin Dashboard" sub="Here's your institution's attendance at a glance.">
+      {/* Royal-blue policy banner */}
+      <div className="anim-fade-up mb-5 rounded-2xl bg-gradient-to-r from-[#2563eb] via-[#2563eb] to-[#1d4ed8] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-[0_12px_28px_-14px_rgba(37,99,235,0.65)]">
+        <div className="flex items-center gap-3 text-white">
+          <span className="grid place-items-center w-6 h-6 rounded-full bg-white/20 shrink-0">
+            <Info className="w-3.5 h-3.5 text-white" />
+          </span>
+          <p className="text-[13.5px] font-semibold">
+            <span className="font-bold">75% attendance policy</span>
+            <span className="text-blue-100 mx-2">·</span>
+            <span className="text-blue-100">Identify attendance risks early</span>
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="dark" className="bg-white/10 hover:bg-white/18 border border-white/12 shadow-none" icon={Users} onClick={() => navigate("/admin/students")}>
-            Students
-          </Button>
-          <Button size="sm" variant="dark" className="bg-white/10 hover:bg-white/18 border border-white/12 shadow-none" icon={Bell} onClick={() => navigate("/admin/notices")}>
-            Notices
-          </Button>
-          <Button size="sm" variant="dark" className="bg-white/10 hover:bg-white/18 border border-white/12 shadow-none" icon={BarChart3} onClick={() => navigate("/admin/reports")}>
-            Reports
-          </Button>
-          <Button size="sm" variant="outline" className="border-white/15 bg-white text-night-900 hover:bg-brand-50" icon={RefreshCw} onClick={() => setResetOpen(true)}>
-            Reset Demo
-          </Button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setResetOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white/12 hover:bg-white/20 text-white px-3 py-1.5 text-[12px] font-bold transition-colors cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Reset Demo
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/admin/reports")}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white hover:bg-blue-50 text-[#1d4ed8] px-3.5 py-1.5 text-[12.5px] font-bold shadow-xs transition-colors cursor-pointer"
+          >
+            View Report <ArrowRight className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
 
       {loading && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            {Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton h-[108px] rounded-2xl" />)}
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="skeleton h-[108px] rounded-2xl" />
+            ))}
           </div>
           <div className="grid lg:grid-cols-3 gap-4">
             <div className="skeleton h-[290px] rounded-2xl" />
-            <div className="skeleton h-[290px] rounded-2xl lg:col-span-2" />
+            <div className="skeleton h-[290px] rounded-2xl" />
+            <div className="skeleton h-[290px] rounded-2xl" />
           </div>
         </div>
       )}
 
       {error && !loading && (
-        <Card><EmptyState icon={AlertTriangle} title="Could not load dashboard" hint={error}
-          action={<Button onClick={() => void load()} icon={RefreshCw}>Retry</Button>} /></Card>
+        <Card>
+          <EmptyState
+            icon={AlertTriangle}
+            title="Could not load dashboard"
+            hint={error}
+            action={
+              <Button onClick={() => void load()} icon={RefreshCw}>
+                Retry
+              </Button>
+            }
+          />
+        </Card>
       )}
 
       {stats && !loading && (
         <div className="space-y-5">
-          {/* headline stats */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard icon={Users} label="Total Students" value={stats.students} sub="Across all classes" delay={0} />
-            <StatCard icon={GraduationCap} label="Total Teachers" value={stats.teachers} sub="Active faculty" tone="ok" delay={60} />
-            <StatCard icon={BookOpen} label="Total Subjects" value={stats.subjects} sub={`${stats.subjectwise.filter((s) => s.total > 0).length} with attendance`} tone="warn" delay={120} />
-            <StatCard icon={School} label="Total Classes" value={stats.classes} sub="Active sections" tone="night" delay={180} />
-          </div>
-
-          <div className="grid sm:grid-cols-3 gap-4">
-            <Card className="p-5 anim-fade-up">
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-[0.08em] text-slate-500">
-                  <CalendarCheck2 className="w-4 h-4 text-brand-600" /> {stats.today.isToday ? "Today's Attendance" : "Last Session"}
+          {/* 4 KPI cards with sparklines */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card className="p-4.5 anim-fade-up flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <span className="grid place-items-center w-11 h-11 rounded-xl bg-blue-50 text-blue-600 shrink-0">
+                  <Users className="w-5 h-5" />
                 </span>
-                {stats.today.isToday && <Badge tone="ok">LIVE</Badge>}
+                <div className="min-w-0">
+                  <p className="text-[12px] font-semibold text-slate-500">Total Students</p>
+                  <p className="font-display font-extrabold text-[1.65rem] text-night-900 leading-tight tnum">
+                    {stats.students.toLocaleString()}
+                  </p>
+                  <p className="text-[11px] font-bold text-ok-600 mt-0.5">↑ Active enrollment</p>
+                </div>
               </div>
-              <p className="mt-2.5 font-display text-[1.85rem] font-bold text-night-900 tnum leading-none">
-                {stats.today.percent === null ? "—" : `${stats.today.percent}%`}
-              </p>
-              <Progress value={stats.today.percent} className="mt-3" />
-              <p className="mt-2 text-[12px] font-semibold text-slate-500 tnum">
-                {stats.today.present}/{stats.today.total} present · {fmtDay(stats.today.date)}
-              </p>
+              <Sparkline color="#3b82f6" points="4,22 18,16 30,19 44,10 60,14" />
             </Card>
 
-            <Card className="p-5 anim-fade-up" >
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-[0.08em] text-slate-500">
-                  <Percent className="w-4 h-4 text-ok-600" /> Average Attendance
+            <Card className="p-4.5 anim-fade-up flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <span className="grid place-items-center w-11 h-11 rounded-xl bg-purple-50 text-purple-600 shrink-0">
+                  <GraduationCap className="w-5 h-5" />
                 </span>
-                <PctBadge percent={stats.averagePercent} />
+                <div className="min-w-0">
+                  <p className="text-[12px] font-semibold text-slate-500">Faculty</p>
+                  <p className="font-display font-extrabold text-[1.65rem] text-night-900 leading-tight tnum">
+                    {stats.teachers}
+                  </p>
+                  <p className="text-[11px] font-semibold text-slate-400 mt-0.5">Active Teachers</p>
+                </div>
               </div>
-              <p className="mt-2.5 font-display text-[1.85rem] font-bold text-night-900 tnum leading-none">{stats.averagePercent ?? "—"}%</p>
-              <Progress value={stats.averagePercent} className="mt-3" />
-              <p className="mt-2 text-[12px] font-semibold text-slate-500 tnum">{stats.presentTotal + stats.absentTotal} records · all time</p>
+              <Sparkline color="#8b5cf6" points="4,20 18,18 32,12 46,16 60,9" />
             </Card>
 
-            <button onClick={() => navigate("/admin/reports?tab=low")} className="text-left group cursor-pointer">
-              <Card className={cn(
-                "p-5 anim-fade-up transition-all duration-200 h-full flex flex-col justify-between",
-                stats.lowStudents.length > 0
-                  ? "border-bad-200/90 bg-gradient-to-br from-bad-50/50 via-white to-white hover:border-bad-300 hover:shadow-[0_12px_28px_-12px_rgba(226,61,78,0.35)]"
-                  : "hover:border-ok-300",
-              )}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-[0.08em] text-slate-500">
-                    <AlertTriangle className={cn("w-4 h-4", stats.lowStudents.length ? "text-bad-500" : "text-ok-500")} /> Low Attendance
+            <Card className="p-4.5 anim-fade-up flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <span className="grid place-items-center w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 shrink-0">
+                  <CalendarCheck2 className="w-5 h-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[12px] font-semibold text-slate-500">Today&apos;s Attendance</p>
+                  <p className="font-display font-extrabold text-[1.65rem] text-night-900 leading-tight tnum">
+                    {stats.today.percent === null ? `${stats.averagePercent ?? 0}%` : `${stats.today.percent}%`}
+                  </p>
+                  <p className="text-[11px] font-bold text-ok-600 mt-0.5">
+                    {stats.today.present}/{stats.today.total} present
+                  </p>
+                </div>
+              </div>
+              <Sparkline color="#10b981" points="4,22 18,15 30,18 46,8 60,12" />
+            </Card>
+
+            <button
+              type="button"
+              onClick={() => navigate("/admin/reports?tab=low")}
+              className="text-left group cursor-pointer"
+            >
+              <Card className="p-4.5 anim-fade-up h-full flex items-center justify-between gap-3 hover:border-amber-300 transition-colors">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <span className="grid place-items-center w-11 h-11 rounded-xl bg-amber-50 text-amber-500 shrink-0">
+                    <AlertTriangle className="w-5 h-5" />
                   </span>
-                  <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-bad-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                  <div className="min-w-0">
+                    <p className="text-[12px] font-semibold text-slate-500">At-Risk Students</p>
+                    <p className="font-display font-extrabold text-[1.65rem] text-night-900 leading-tight tnum">
+                      {stats.lowStudents.length}
+                    </p>
+                    <p className="text-[11px] font-semibold text-slate-400 mt-0.5">&lt; 75% attendance</p>
+                  </div>
                 </div>
-                <div>
-                  <p className={cn("mt-2.5 font-display text-[1.85rem] font-bold tnum leading-none", stats.lowStudents.length ? "text-bad-600" : "text-ok-600")}>
-                    {stats.lowStudents.length}
-                  </p>
-                  <p className="mt-2 text-[12px] font-semibold text-slate-500">
-                    {stats.lowStudents.length === 0 ? "All students above 75%" : "students below 75% · view report"}
-                  </p>
-                </div>
+                <Sparkline color="#f59e0b" points="4,20 18,17 30,21 44,12 60,16" />
               </Card>
             </button>
           </div>
 
-          {/* charts row */}
-          <div className="grid lg:grid-cols-3 gap-4">
-            <Card className="p-5 anim-fade-up flex flex-col justify-between">
-              <div>
-                <h3 className="font-display font-bold text-[15.5px] text-night-900 mb-0.5">Present vs Absent</h3>
-                <p className="text-[12px] font-semibold text-slate-400 mb-4 tnum">{stats.presentTotal} present · {stats.absentTotal} absent</p>
+          {/* 3-column analytics row */}
+          <div className="grid lg:grid-cols-12 gap-4">
+            <Card className="p-5 lg:col-span-5 anim-fade-up">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <span className="inline-flex items-center gap-2 font-display font-bold text-[15px] text-night-900">
+                  <TrendingUp className="w-4 h-4 text-blue-600" /> Attendance Trend
+                </span>
+                <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
+                  Last {stats.trend.length} days
+                </span>
+              </div>
+              <TrendArea points={stats.trend} />
+            </Card>
+
+            <Card className="p-5 lg:col-span-3 anim-fade-up flex flex-col justify-between">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
+                <h3 className="font-display font-bold text-[15px] text-night-900">Present vs Absent</h3>
               </div>
               <div className="flex justify-center py-2">
                 <Donut present={stats.presentTotal} absent={stats.absentTotal} />
               </div>
-              <div className="grid grid-cols-2 gap-2.5 mt-4 pt-3 border-t border-slate-100">
-                <div className="rounded-xl bg-ok-50/70 border border-ok-100 px-3 py-2 text-center">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-ok-700">Present</p>
-                  <p className="font-display font-bold text-[15px] text-ok-700 tnum mt-0.5">{stats.presentTotal}</p>
+              <div className="space-y-1.5 mt-3 pt-3 border-t border-slate-100 text-[12.5px]">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2 font-semibold text-slate-600">
+                    <span className="w-2.5 h-2.5 rounded-full bg-blue-500" /> Present
+                  </span>
+                  <span className="font-bold text-night-900 tnum">{stats.presentTotal.toLocaleString()}</span>
                 </div>
-                <div className="rounded-xl bg-bad-50/70 border border-bad-100 px-3 py-2 text-center">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-bad-700">Absent</p>
-                  <p className="font-display font-bold text-[15px] text-bad-700 tnum mt-0.5">{stats.absentTotal}</p>
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2 font-semibold text-slate-600">
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400" /> Absent
+                  </span>
+                  <span className="font-bold text-night-900 tnum">{stats.absentTotal.toLocaleString()}</span>
                 </div>
               </div>
             </Card>
-            <Card className="p-5 lg:col-span-2 anim-fade-up">
-              <div className="flex items-center justify-between gap-2 mb-1">
-                <h3 className="font-display font-bold text-[15.5px] text-night-900">Attendance Trend</h3>
-                <Badge tone="brand"><TrendingUp className="w-3.5 h-3.5" /> last {stats.trend.length} sessions</Badge>
+
+            <Card className="p-5 lg:col-span-4 anim-fade-up">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <span className="inline-flex items-center gap-2 font-display font-bold text-[15px] text-night-900">
+                  <BarChart3 className="w-4 h-4 text-blue-600" /> Subject-wise Attendance
+                </span>
+                <span className="text-[11px] font-semibold text-slate-500 border border-slate-200 px-2.5 py-0.5 rounded-lg">
+                  --- 75% Target
+                </span>
               </div>
-              <p className="text-[12px] font-semibold text-slate-400 mb-3">Institute-wide daily attendance percentage · hover points to inspect</p>
-              <TrendArea points={stats.trend} />
+              <SubjectBars items={stats.subjectwise} />
             </Card>
           </div>
 
-          <div className="grid lg:grid-cols-3 gap-4">
-            <Card className="p-5 lg:col-span-2 anim-fade-up">
-              <div className="flex items-center justify-between gap-2 mb-1">
-                <h3 className="font-display font-bold text-[15.5px] text-night-900">Subject-wise Attendance</h3>
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">75% target line</span>
-              </div>
-              <p className="text-[12px] font-semibold text-slate-400 mb-4">Vertical marker shows the 75% minimum attendance threshold</p>
-              <SubjectBars items={stats.subjectwise} />
-            </Card>
-
-            <Card className="anim-fade-up overflow-hidden flex flex-col">
+          {/* Bottom 2-column tables */}
+          <div className="grid lg:grid-cols-12 gap-4">
+            <Card className="lg:col-span-5 anim-fade-up overflow-hidden flex flex-col">
               <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                <h3 className="font-display font-bold text-[15.5px] text-night-900">At-Risk Students</h3>
-                <Badge tone={stats.lowStudents.length ? "bad" : "ok"}>{stats.lowStudents.length}</Badge>
+                <span className="inline-flex items-center gap-2 font-display font-bold text-[15px] text-night-900">
+                  <AlertTriangle className="w-4 h-4 text-amber-500" /> Students Needing Attention
+                </span>
+                <button
+                  type="button"
+                  onClick={() => navigate("/admin/reports?tab=low")}
+                  className="text-[12px] font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1 cursor-pointer"
+                >
+                  View all <ArrowRight className="w-3.5 h-3.5" />
+                </button>
               </div>
               {stats.lowStudents.length === 0 ? (
                 <EmptyState icon={Inbox} title="No low attendance" hint="Every student is above the 75% threshold." />
               ) : (
-                <>
-                  <ul className="flex-1 divide-y divide-slate-100">
-                    {stats.lowStudents.slice(0, 6).map((s) => (
-                      <li key={s.studentId} className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-slate-50/80 transition-colors">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className="grid place-items-center w-8 h-8 rounded-lg bg-bad-50 text-bad-700 border border-bad-100 text-[11px] font-bold shrink-0">
-                            {initials(s.name)}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-[13.5px] font-bold text-slate-700 truncate">{s.name}</p>
-                            <p className="text-[11px] font-semibold text-slate-400 truncate">{s.enrollmentNo} · {s.className}</p>
-                          </div>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <p className="text-[14px] font-bold text-bad-600 tnum">{s.percent}%</p>
-                          <p className="text-[10.5px] font-semibold text-slate-400 tnum">needs {s.needed}</p>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                  {stats.lowStudents.length > 6 && (
-                    <button
-                      onClick={() => navigate("/admin/reports?tab=low")}
-                      className="px-5 py-2.5 text-[12px] font-bold text-brand-700 bg-brand-50/60 hover:bg-brand-50 border-t border-slate-100 transition-colors cursor-pointer"
-                    >
-                      View all {stats.lowStudents.length} students →
-                    </button>
-                  )}
-                </>
+                <div className="overflow-x-auto flex-1">
+                  <table className="tbl">
+                    <thead>
+                      <tr>
+                        <th className="w-10">#</th>
+                        <th>Student</th>
+                        <th>Class</th>
+                        <th>Attendance</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {stats.lowStudents.slice(0, 5).map((s, idx) => (
+                        <tr key={s.studentId}>
+                          <td className="font-bold text-slate-400 tnum">{idx + 1}</td>
+                          <td>
+                            <div className="flex items-center gap-2.5">
+                              <span className="grid place-items-center w-7 h-7 rounded-full bg-slate-100 text-slate-600 text-[10.5px] font-bold shrink-0">
+                                {initials(s.name)}
+                              </span>
+                              <span className="font-bold text-night-900 truncate max-w-[140px]">{s.name}</span>
+                            </div>
+                          </td>
+                          <td className="text-[12px] font-semibold text-slate-500">{s.className}</td>
+                          <td>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[12px] font-bold text-night-900 tnum w-9">{s.percent}%</span>
+                              <Progress value={s.percent} className="w-16" />
+                            </div>
+                          </td>
+                          <td>
+                            <span className="inline-flex items-center rounded-md bg-rose-50 text-rose-600 border border-rose-100 px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">
+                              Needs {s.needed}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </Card>
-          </div>
 
-          {/* recent sessions */}
-          <Card className="anim-fade-up overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h3 className="font-display font-bold text-[15.5px] text-night-900">Latest Sessions</h3>
-                <p className="text-[12px] font-medium text-slate-400">Most recently recorded attendance logs</p>
+            <Card className="lg:col-span-7 anim-fade-up overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <span className="inline-flex items-center gap-2 font-display font-bold text-[15px] text-night-900">
+                  <Clock className="w-4 h-4 text-blue-600" /> Recent Attendance Sessions
+                </span>
+                <button
+                  type="button"
+                  onClick={() => navigate("/admin/reports")}
+                  className="text-[12px] font-bold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1 cursor-pointer"
+                >
+                  Open Reports <ArrowRight className="w-3.5 h-3.5" />
+                </button>
               </div>
-              <Button variant="outline" size="sm" onClick={() => navigate("/admin/reports")}>Open reports →</Button>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="tbl">
-                <thead>
-                  <tr><th>Date</th><th>Class</th><th>Subject</th><th>Teacher</th><th>Present</th><th>%</th><th>Status</th></tr>
-                </thead>
-                <tbody>
-                  {stats.sessions.map((s, i) => (
-                    <tr key={`${s.date}-${s.classId}-${s.subjectId}`} className="anim-fade-up" style={{ animationDelay: `${i * 35}ms` }}>
-                      <td className="font-semibold text-slate-600 whitespace-nowrap">{fmtDay(s.date)}</td>
-                      <td><Badge tone="brand">{s.className}</Badge></td>
-                      <td className="font-bold text-slate-700"><span className="font-mono text-[11px] text-brand-700 bg-brand-50 px-1.5 py-0.5 rounded mr-1.5">{s.subjectCode}</span>{s.subjectName}</td>
-                      <td className="text-slate-500 font-semibold">{s.teacherName}</td>
-                      <td className="tnum font-semibold text-slate-600">{s.present}/{s.total}</td>
-                      <td className="tnum font-bold" style={{ color: (s.percent ?? 100) >= 75 ? "var(--color-ok-600)" : "var(--color-bad-600)" }}>{s.percent}%</td>
-                      <td><PctBadge percent={s.percent} /></td>
+              <div className="overflow-x-auto">
+                <table className="tbl">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Subject</th>
+                      <th>Class</th>
+                      <th>Faculty</th>
+                      <th>Present</th>
+                      <th>Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              {stats.sessions.length === 0 && <TableSkeleton rows={0} />}
-            </div>
-          </Card>
+                  </thead>
+                  <tbody>
+                    {stats.sessions.map((s) => (
+                      <tr key={`${s.date}-${s.classId}-${s.subjectId}`}>
+                        <td className="font-semibold text-slate-500 whitespace-nowrap text-[12px]">{fmtDay(s.date)}</td>
+                        <td className="font-bold text-night-900 text-[12.5px]">
+                          <span className="font-mono text-[11px] text-blue-700 mr-1.5">{s.subjectCode}</span>
+                          {s.subjectName}
+                        </td>
+                        <td className="text-[12px] font-semibold text-slate-500">{s.className}</td>
+                        <td className="text-slate-600 font-semibold text-[12.5px]">{s.teacherName}</td>
+                        <td className="tnum font-semibold text-slate-700 text-[12.5px]">
+                          {s.present} / {s.total}
+                        </td>
+                        <td>
+                          <Badge tone={cn((s.percent ?? 100) >= 75 ? "ok" : "warn") as "ok" | "warn"}>
+                            Recorded
+                          </Badge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {stats.sessions.length === 0 && <TableSkeleton rows={0} />}
+              </div>
+            </Card>
+          </div>
         </div>
       )}
 
