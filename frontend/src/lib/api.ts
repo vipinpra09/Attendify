@@ -31,8 +31,15 @@ import {
   type TeacherStats,
   type User,
   type AdminStats,
+  type CameraDetectionLogItem,
   type Notice,
   type NoticePayload,
+  type ParentAlertLogItem,
+  type SmartAttendanceConfig,
+  type SmartAttendanceStatus,
+  type SmartEvaluateResponse,
+  type StudentFaceItem,
+  type TimeTableImportResponse,
   type TimeTableResponse,
 } from "./types";
 
@@ -302,6 +309,138 @@ export const api = {
   timetable: {
     async get(token: string | null, classId?: string): Promise<TimeTableResponse> {
       return get<TimeTableResponse>(`${BASE}/timetable`, token, classId ? { classId } : undefined);
+    },
+    async importCsv(
+      token: string | null,
+      file: File,
+      classId?: string,
+    ): Promise<TimeTableImportResponse> {
+      const url = new URL(`${BASE}/timetable/import`, window.location.origin);
+      if (classId) {
+        url.searchParams.set("classId", classId);
+      }
+      const formData = new FormData();
+      formData.append("file", file);
+      let res: Response;
+      try {
+        res = await fetch(url.toString(), {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            ...authHeader(token),
+          },
+          body: formData,
+        });
+      } catch {
+        fail(0, "Unable to reach the server. Please try again.");
+      }
+      const text = await res.text();
+      let data: unknown = null;
+      if (text) {
+        try {
+          data = JSON.parse(text);
+        } catch {
+          data = null;
+        }
+      }
+      if (!res.ok) {
+        const err = (data as { message?: string; errors?: string[] } | null) ?? {};
+        fail(res.status, err.message ?? `Request failed (${res.status})`, err.errors);
+      }
+      return data as TimeTableImportResponse;
+    },
+    async downloadCsv(token: string | null, classId?: string): Promise<void> {
+      const url = new URL(`${BASE}/timetable/export`, window.location.origin);
+      if (classId) {
+        url.searchParams.set("classId", classId);
+      }
+      let res: Response;
+      try {
+        res = await fetch(url.toString(), {
+          method: "GET",
+          headers: {
+            ...authHeader(token),
+          },
+        });
+      } catch {
+        fail(0, "Unable to reach the server. Please try again.");
+      }
+      if (!res.ok) {
+        fail(res.status, `Failed to export timetable CSV (${res.status})`);
+      }
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = objectUrl;
+      a.download = `timetable-${classId || "class"}.csv`;
+      a.click();
+      URL.revokeObjectURL(objectUrl);
+    },
+  },
+
+  smartAttendance: {
+    async getConfig(token: string | null): Promise<SmartAttendanceConfig> {
+      return get<SmartAttendanceConfig>(`${BASE}/smart-attendance/config`, token);
+    },
+    async updateConfig(
+      token: string | null,
+      payload: Partial<Omit<SmartAttendanceConfig, "id" | "twilioConfigured" | "updatedAt">>,
+    ): Promise<SmartAttendanceConfig> {
+      return put<SmartAttendanceConfig>(`${BASE}/smart-attendance/config`, token, payload);
+    },
+    async getStatus(
+      token: string | null,
+      classId?: string,
+      date?: string,
+    ): Promise<SmartAttendanceStatus> {
+      return get<SmartAttendanceStatus>(`${BASE}/smart-attendance/status`, token, {
+        classId,
+        date,
+      });
+    },
+    async getFaces(token: string | null, classId?: string): Promise<StudentFaceItem[]> {
+      return get<StudentFaceItem[]>(`${BASE}/smart-attendance/faces`, token, { classId });
+    },
+    async enrollFace(
+      token: string | null,
+      studentId: string,
+      descriptor: number[],
+    ): Promise<StudentFaceItem> {
+      return post<StudentFaceItem>(`${BASE}/smart-attendance/enroll/${studentId}`, token, {
+        descriptor,
+      });
+    },
+    async recordDetections(
+      token: string | null,
+      payload: {
+        classId?: string;
+        date?: string;
+        slotIndex?: number;
+        detections: { studentId: string; confidence: number }[];
+      },
+    ): Promise<CameraDetectionLogItem[]> {
+      return post<CameraDetectionLogItem[]>(`${BASE}/smart-attendance/detect`, token, payload);
+    },
+    async evaluate(
+      token: string | null,
+      payload: {
+        classId?: string;
+        date?: string;
+        slotIndex?: number;
+        forceResend?: boolean;
+      },
+    ): Promise<SmartEvaluateResponse> {
+      return post<SmartEvaluateResponse>(`${BASE}/smart-attendance/evaluate`, token, payload);
+    },
+    async getAlerts(
+      token: string | null,
+      classId?: string,
+      date?: string,
+    ): Promise<ParentAlertLogItem[]> {
+      return get<ParentAlertLogItem[]>(`${BASE}/smart-attendance/alerts`, token, {
+        classId,
+        date,
+      });
     },
   },
 };

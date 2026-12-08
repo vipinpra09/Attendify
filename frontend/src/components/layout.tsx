@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3, BookOpen, ClipboardCheck, GraduationCap, History, Layers,
-  LayoutDashboard, LogOut, Menu, School, UserRound, Users, X, Bell, AlertTriangle,
+  LayoutDashboard, LogOut, Menu, ScanFace, School, UserRound, Users, X, Bell, AlertTriangle,
   CalendarDays, CheckCircle2, ArrowUpRight,
   type LucideIcon,
 } from "lucide-react";
@@ -21,6 +21,7 @@ const NAV: Record<Role, NavItem[]> = {
     { to: "/admin/subjects", label: "Subjects", icon: BookOpen },
     { to: "/admin/classes", label: "Classes", icon: School },
     { to: "/admin/timetable", label: "Time Table", icon: CalendarDays },
+    { to: "/admin/smart-attendance", label: "AI Camera & Alerts", icon: ScanFace },
     { to: "/admin/notices", label: "Notices", icon: Bell },
     { to: "/admin/reports", label: "Reports", icon: BarChart3 },
   ],
@@ -29,6 +30,7 @@ const NAV: Record<Role, NavItem[]> = {
     { to: "/teacher/attendance", label: "Mark Attendance", icon: ClipboardCheck },
     { to: "/teacher/history", label: "Attendance History", icon: History },
     { to: "/teacher/timetable", label: "Time Table", icon: CalendarDays },
+    { to: "/teacher/smart-attendance", label: "AI Camera & Alerts", icon: ScanFace },
     { to: "/teacher/notices", label: "Notices", icon: Bell },
     { to: "/teacher/reports", label: "Reports", icon: BarChart3 },
     { to: "/teacher/profile", label: "Profile", icon: UserRound },

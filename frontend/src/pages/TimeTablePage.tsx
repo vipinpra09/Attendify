@@ -1,13 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
   Calendar,
   CalendarDays,
   Clock,
   Coffee,
+  Download,
+  FileSpreadsheet,
   Filter,
   Printer,
   School,
+  Upload,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -17,6 +20,7 @@ import {
   Button,
   Card,
   EmptyState,
+  Modal,
   PageHead,
   SearchInput,
   Select,
@@ -62,6 +66,11 @@ export function TimeTablePage() {
   const [selectedDay, setSelectedDay] = useState<string>("ALL");
   const [directorySearch, setDirectorySearch] = useState<string>("");
   const [loading, setLoading] = useState(true);
+  const [importOpen, setImportOpen] = useState(false);
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (isAdmin || isTeacher) {
@@ -128,6 +137,42 @@ export function TimeTablePage() {
     window.print();
   };
 
+  const handleDownloadCsv = async () => {
+    setExporting(true);
+    try {
+      await api.timetable.downloadCsv(token, selectedClassId || data?.classId);
+      toast.push("success", "Timetable CSV downloaded.");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Failed to export timetable CSV.";
+      toast.push("error", message);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleImportCsv = async () => {
+    if (!csvFile) {
+      toast.push("error", "Please choose a CSV file first.");
+      return;
+    }
+    setImporting(true);
+    try {
+      const targetClassId = selectedClassId || data?.classId || undefined;
+      const res = await api.timetable.importCsv(token, csvFile, targetClassId);
+      setData(res.timetable);
+      setSelectedClassId(res.classId);
+      setImportOpen(false);
+      setCsvFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      toast.push("success", res.message);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Failed to import timetable CSV.";
+      toast.push("error", message);
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <Layout title="Class Time Table" sub="Academic schedule & faculty directory">
       <div className="space-y-6 pb-10 print:p-0">
@@ -151,6 +196,23 @@ export function TimeTablePage() {
                   </Select>
                 </div>
               )}
+              {(isAdmin || isTeacher) && (
+                <Button
+                  variant="primary"
+                  icon={Upload}
+                  onClick={() => setImportOpen(true)}
+                >
+                  Import CSV
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                icon={Download}
+                loading={exporting}
+                onClick={handleDownloadCsv}
+              >
+                Export CSV
+              </Button>
               <Button variant="outline" icon={Printer} onClick={handlePrint}>
                 Print / PDF
               </Button>
@@ -538,6 +600,111 @@ export function TimeTablePage() {
           </>
         )}
       </div>
+
+      <Modal
+        open={importOpen}
+        onClose={() => {
+          if (!importing) setImportOpen(false);
+        }}
+        title="Import Timetable from CSV"
+        subtitle="Upload a Grid CSV (Day/Time × Lectures) or Structured CSV to replace the selected class timetable."
+        size="lg"
+        footer={
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              variant="outline"
+              disabled={importing}
+              onClick={() => setImportOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              icon={Upload}
+              loading={importing}
+              disabled={!csvFile}
+              onClick={handleImportCsv}
+            >
+              Upload & Update Timetable
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          {classes.length > 0 && (
+            <div>
+              <label className="block text-[12px] font-bold text-slate-600 mb-1.5">
+                Target Class
+              </label>
+              <Select
+                value={selectedClassId}
+                onChange={(e) => setSelectedClassId(e.target.value)}
+              >
+                {classes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.branch} · Sec {c.section})
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
+
+          <div>
+            <label className="block text-[12px] font-bold text-slate-600 mb-1.5">
+              Select CSV File (.csv)
+            </label>
+            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="grid place-items-center w-10 h-10 rounded-lg bg-brand-50 text-brand-600 shrink-0">
+                  <FileSpreadsheet className="w-5 h-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[13px] font-bold text-night-900 truncate">
+                    {csvFile ? csvFile.name : "No CSV file selected"}
+                  </p>
+                  <p className="text-[11.5px] text-slate-500">
+                    {csvFile
+                      ? `${(csvFile.size / 1024).toFixed(1)} KB`
+                      : "Supports Grid CSV (Day/Time header) or Structured CSV (dayOfWeek,slotIndex,...)"}
+                  </p>
+                </div>
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv,text/csv"
+                className="hidden"
+                onChange={(e) => setCsvFile(e.target.files?.[0] ?? null)}
+              />
+              <Button
+                variant="outline"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                Browse CSV
+              </Button>
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 text-[12px] text-slate-600 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-night-900">Supported CSV Formats</span>
+              <button
+                type="button"
+                onClick={handleDownloadCsv}
+                className="text-brand-600 hover:text-brand-700 font-bold underline cursor-pointer"
+              >
+                Download current CSV template
+              </button>
+            </div>
+            <p className="font-mono text-[11px] bg-white border border-slate-200 rounded-lg p-2 overflow-x-auto whitespace-nowrap">
+              Day/Time,Lect. No. : 01 09:10-10:00,Lect. No. : 02 10:00-10:50,...
+            </p>
+            <p className="text-[11.5px] text-slate-500">
+              Split labs can be written as <code className="font-mono text-night-900">"BCC 351(G1) NEHA, BCS351(G2) ARPITA"</code>.
+            </p>
+          </div>
+        </div>
+      </Modal>
     </Layout>
   );
 }

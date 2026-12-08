@@ -1,7 +1,10 @@
 package com.attendify.entity;
 
+import com.attendify.enums.AlertChannel;
 import jakarta.persistence.*;
 import lombok.*;
+
+import java.time.Instant;
 
 @Entity
 @Table(name = "students")
@@ -43,4 +46,19 @@ public class Student {
 
     @Column(nullable = false)
     private boolean active;
+
+    @Column(length = 120)
+    private String parentName;
+
+    @Column(length = 30)
+    private String parentPhone;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private AlertChannel parentAlertChannel;
+
+    @Column(columnDefinition = "TEXT")
+    private String faceDescriptorJson;
+
+    private Instant faceRegisteredAt;
 }

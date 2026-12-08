@@ -8,6 +8,5 @@ backend/target/
 .idea/
 *.iml
 .neon
-
 .vercel
 .env*

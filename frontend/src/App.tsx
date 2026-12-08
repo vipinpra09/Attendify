@@ -12,6 +12,7 @@ import StudentDashboard from "./pages/StudentDashboard";
 import { HistoryPage, ProfilePage, ReportsPage } from "./pages/SharedPages";
 import { NoticesPage } from "./pages/NoticesPage";
 import { TimeTablePage } from "./pages/TimeTablePage";
+import { SmartAttendancePage } from "./pages/SmartAttendancePage";
 import type { Role } from "./lib/types";
 
 function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
@@ -43,6 +44,7 @@ export default function App() {
             <Route path="/admin/subjects" element={<RequireRole role="ADMIN"><SubjectsPage /></RequireRole>} />
             <Route path="/admin/classes" element={<RequireRole role="ADMIN"><ClassesPage /></RequireRole>} />
             <Route path="/admin/timetable" element={<RequireRole role="ADMIN"><TimeTablePage /></RequireRole>} />
+            <Route path="/admin/smart-attendance" element={<RequireRole role="ADMIN"><SmartAttendancePage /></RequireRole>} />
             <Route path="/admin/notices" element={<RequireRole role="ADMIN"><NoticesPage /></RequireRole>} />
             <Route path="/admin/reports" element={<RequireRole role="ADMIN"><ReportsPage /></RequireRole>} />
 
@@ -50,6 +52,7 @@ export default function App() {
             <Route path="/teacher/attendance" element={<RequireRole role="TEACHER"><MarkAttendance /></RequireRole>} />
             <Route path="/teacher/history" element={<RequireRole role="TEACHER"><HistoryPage /></RequireRole>} />
             <Route path="/teacher/timetable" element={<RequireRole role="TEACHER"><TimeTablePage /></RequireRole>} />
+            <Route path="/teacher/smart-attendance" element={<RequireRole role="TEACHER"><SmartAttendancePage /></RequireRole>} />
             <Route path="/teacher/notices" element={<RequireRole role="TEACHER"><NoticesPage /></RequireRole>} />
             <Route path="/teacher/reports" element={<RequireRole role="TEACHER"><ReportsPage /></RequireRole>} />
             <Route path="/teacher/profile" element={<RequireRole role="TEACHER"><ProfilePage /></RequireRole>} />

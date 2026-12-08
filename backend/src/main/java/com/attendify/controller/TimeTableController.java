@@ -3,11 +3,14 @@ package com.attendify.controller;
 import com.attendify.dto.TimeTableDto;
 import com.attendify.service.TimeTableService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.nio.charset.StandardCharsets;
 
 @RestController
 @RequestMapping("/api/timetable")
@@ -21,8 +24,25 @@ public class TimeTableController {
         return timeTableService.getTimeTable(classId);
     }
 
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> exportTimeTableCsv(@RequestParam(required = false) String classId) {
+        String csv = timeTableService.exportToCsv(classId);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"timetable.csv\"")
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .body(csv.getBytes(StandardCharsets.UTF_8));
+    }
+
     @GetMapping("/{classId}")
     public TimeTableDto.ResponseDto getTimeTableByPath(@PathVariable String classId) {
         return timeTableService.getTimeTable(classId);
+    }
+
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+    public TimeTableDto.ImportResponse importTimeTableCsv(
+            @RequestParam(required = false) String classId,
+            @RequestParam("file") MultipartFile file) {
+        return timeTableService.importFromCsv(classId, file);
     }
 }

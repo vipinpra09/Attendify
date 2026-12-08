@@ -5,11 +5,16 @@ import com.attendify.enums.AttendanceStatus;
 import com.attendify.enums.NoticeTargetType;
 import com.attendify.enums.Role;
 import com.attendify.repository.*;
+import com.attendify.service.TimeTableService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -39,6 +44,7 @@ public class DataInitializer implements CommandLineRunner {
     private final AttendanceRecordRepository attendanceRepository;
     private final NoticeRepository noticeRepository;
     private final TimeTableRepository timeTableRepository;
+    private final TimeTableService timeTableService;
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -480,84 +486,13 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void seedTimeTable(CollegeClass cls) {
-        timeTableRepository.deleteAll(timeTableRepository.findByCollegeClass_IdOrderByDayOfWeekAscSlotIndexAsc(cls.getId()));
-        List<TimeTableEntry> list = new ArrayList<>();
-
-        // MONDAY
-        list.add(entry(cls, "MONDAY", 1, "09:10-10:00", "BCS 301", "DATA STRUCTURE", "Theory", "ARPITA SINGH", "200876", "CSE-AIML", "ALL", null, false));
-        list.add(entry(cls, "MONDAY", 2, "10:00-10:50", "BCS 303", "DSTL", "Theory", "NEERAJ KUMAR", "200087", "CSE-AIML", "ALL", null, false));
-        list.add(entry(cls, "MONDAY", 3, "10:50-11:40", "BCC 351 / BCS351", "MINI PROJECT (G1) / DS LAB (G2)", "Practical", "NEHA TOMAR / ARPITA SINGH", "200914 / 200876", "CSE-AIML", "G1/G2", "BCC 351(G1) NEHA, BCS351(G2) ARPITA", false));
-        list.add(entry(cls, "MONDAY", 4, "11:40-12:30", "BCC 351 / BCS351", "MINI PROJECT (G1) / DS LAB (G2)", "Practical", "NEHA TOMAR / ARPITA SINGH", "200914 / 200876", "CSE-AIML", "G1/G2", "BCC 351(G1) NEHA, BCS351(G2) ARPITA", false));
-        list.add(entry(cls, "MONDAY", 5, "12:30-13:30", null, "LUNCH BREAK", "Break", null, null, null, "ALL", null, true));
-        list.add(entry(cls, "MONDAY", 6, "13:30-14:20", "BAS 303", "MATH IV", "Theory", "PRIYANKA KUMARI", "200432", "ASH", "ALL", null, false));
-        list.add(entry(cls, "MONDAY", 7, "14:20-15:10", "BCS 302", "COA", "Theory", "SHIVAM CHAUDHARY", "201147", "ECE", "ALL", null, false));
-        list.add(entry(cls, "MONDAY", 8, "15:10-16:00", "BCC 301", "CYBER SECURITY", "Theory", "NEHA TOMAR", "200914", "CSE-AIML", "ALL", null, false));
-        list.add(entry(cls, "MONDAY", 9, "16:00-16:50", "MM301", "MM", "Theory", "NEHA TOMAR / SHIVAM CHAUDHARY", "200914 / 201147", "CSE-AIML / ECE", "G1/G2", "MM301(G1) NEHA, MM301(G2) SHIVAM", false));
-
-        // TUESDAY
-        list.add(entry(cls, "TUESDAY", 1, "09:10-10:00", "BCS 301", "DATA STRUCTURE", "Theory", "ARPITA SINGH", "200876", "CSE-AIML", "ALL", null, false));
-        list.add(entry(cls, "TUESDAY", 2, "10:00-10:50", "BVE 301", "UHV", "Theory", "PRAVEEN GAUTAM", "200045", "ME", "ALL", null, false));
-        list.add(entry(cls, "TUESDAY", 3, "10:50-11:40", "BCS 303", "DSTL", "Theory", "NEERAJ KUMAR", "200087", "CSE-AIML", "ALL", null, false));
-        list.add(entry(cls, "TUESDAY", 4, "11:40-12:30", "BCS 302", "COA", "Theory", "SHIVAM CHAUDHARY", "201147", "ECE", "ALL", null, false));
-        list.add(entry(cls, "TUESDAY", 5, "12:30-13:30", null, "LUNCH BREAK", "Break", null, null, null, "ALL", null, true));
-        list.add(entry(cls, "TUESDAY", 6, "13:30-14:20", "BAS 303", "MATH IV", "Theory", "PRIYANKA KUMARI", "200432", "ASH", "ALL", null, false));
-        list.add(entry(cls, "TUESDAY", 7, "14:20-15:10", "BAS 303", "MATH IV", "Theory", "PRIYANKA KUMARI", "200432", "ASH", "ALL", null, false));
-        list.add(entry(cls, "TUESDAY", 8, "15:10-16:00", "BCS 302", "COA", "Theory", "SHIVAM CHAUDHARY", "201147", "ECE", "ALL", null, false));
-
-        // WEDNESDAY
-        list.add(entry(cls, "WEDNESDAY", 1, "09:10-10:00", "BCS 303", "DSTL", "Theory", "NEERAJ KUMAR", "200087", "CSE-AIML", "ALL", null, false));
-        list.add(entry(cls, "WEDNESDAY", 2, "10:00-10:50", "BAS 303", "MATH IV", "Theory", "PRIYANKA KUMARI", "200432", "ASH", "ALL", null, false));
-        list.add(entry(cls, "WEDNESDAY", 3, "10:50-11:40", "NASSCOM301", "NASSCOM", "Practical", "VINISH KUMAR", "200092", "CSE-AIML", "ALL", null, false));
-        list.add(entry(cls, "WEDNESDAY", 4, "11:40-12:30", "NASSCOM301", "NASSCOM", "Practical", "VINISH KUMAR", "200092", "CSE-AIML", "ALL", null, false));
-        list.add(entry(cls, "WEDNESDAY", 5, "12:30-13:30", null, "LUNCH BREAK", "Break", null, null, null, "ALL", null, true));
-        list.add(entry(cls, "WEDNESDAY", 6, "13:30-14:20", "BCS351 / BCC 351", "DS LAB (G1) / MINI PROJECT (G2)", "Practical", "ARPITA SINGH / NEHA TOMAR", "200876 / 200914", "CSE-AIML", "G1/G2", "BCS351(G1) ARPITA, BCC 351(G2) NEHA", false));
-        list.add(entry(cls, "WEDNESDAY", 7, "14:20-15:10", "BCS351 / BCC 351", "DS LAB (G1) / MINI PROJECT (G2)", "Practical", "ARPITA SINGH / NEHA TOMAR", "200876 / 200914", "CSE-AIML", "G1/G2", "BCS351(G1) ARPITA, BCC 351(G2) NEHA", false));
-        list.add(entry(cls, "WEDNESDAY", 8, "15:10-16:00", "BCC 301", "CYBER SECURITY", "Theory", "NEHA TOMAR", "200914", "CSE-AIML", "ALL", null, false));
-
-        // THURSDAY
-        list.add(entry(cls, "THURSDAY", 1, "09:10-10:00", "BAS 303", "MATH IV", "Theory", "PRIYANKA KUMARI", "200432", "ASH", "ALL", null, false));
-        list.add(entry(cls, "THURSDAY", 2, "10:00-10:50", "BCS 301", "DATA STRUCTURE", "Theory", "ARPITA SINGH", "200876", "CSE-AIML", "ALL", null, false));
-        list.add(entry(cls, "THURSDAY", 3, "10:50-11:40", "BCS 302", "COA", "Theory", "SHIVAM CHAUDHARY", "201147", "ECE", "ALL", null, false));
-        list.add(entry(cls, "THURSDAY", 4, "11:40-12:30", "BCS 303", "DSTL", "Theory", "NEERAJ KUMAR", "200087", "CSE-AIML", "ALL", null, false));
-        list.add(entry(cls, "THURSDAY", 5, "12:30-13:30", null, "LUNCH BREAK", "Break", null, null, null, "ALL", null, true));
-        list.add(entry(cls, "THURSDAY", 6, "13:30-14:20", "BCS 301", "DATA STRUCTURE", "Theory", "ARPITA SINGH", "200876", "CSE-AIML", "ALL", null, false));
-        list.add(entry(cls, "THURSDAY", 7, "14:20-15:10", "BVE 301", "UHV", "Theory", "PRAVEEN GAUTAM", "200045", "ME", "ALL", null, false));
-        list.add(entry(cls, "THURSDAY", 8, "15:10-16:00", "BCS 353 / BCS 352", "WD WORKSHOP (G1) / COA LAB (G2)", "Practical", "NITIN KUMAR SHARMA / SHIVAM CHAUDHARY", "200885 / 201147", "CSE-AIML / ECE", "G1/G2", "BCS 353(G1) NITIN, BCS 352(G2) SHIVAM", false));
-        list.add(entry(cls, "THURSDAY", 9, "16:00-16:50", "BCS 353 / BCS 352", "WD WORKSHOP (G1) / COA LAB (G2)", "Practical", "NITIN KUMAR SHARMA / SHIVAM CHAUDHARY", "200885 / 201147", "CSE-AIML / ECE", "G1/G2", "BCS 353(G1) NITIN, BCS 352(G2) SHIVAM", false));
-
-        // FRIDAY
-        list.add(entry(cls, "FRIDAY", 1, "09:10-10:00", "BCS 352 / BCS 353", "COA LAB (G1) / WD WORKSHOP (G2)", "Practical", "SHIVAM CHAUDHARY / NITIN KUMAR SHARMA", "201147 / 200885", "ECE / CSE-AIML", "G1/G2", "BCS 353(G2) NITIN, BCS 352(G1) SHIVAM", false));
-        list.add(entry(cls, "FRIDAY", 2, "10:00-10:50", "BCS 352 / BCS 353", "COA LAB (G1) / WD WORKSHOP (G2)", "Practical", "SHIVAM CHAUDHARY / NITIN KUMAR SHARMA", "201147 / 200885", "ECE / CSE-AIML", "G1/G2", "BCS 353(G2) NITIN, BCS 352(G1) SHIVAM", false));
-        list.add(entry(cls, "FRIDAY", 3, "10:50-11:40", "BCC 301", "CYBER SECURITY", "Theory", "NEHA TOMAR", "200914", "CSE-AIML", "ALL", null, false));
-        list.add(entry(cls, "FRIDAY", 4, "11:40-12:30", "BCS 301", "DATA STRUCTURE", "Theory", "ARPITA SINGH", "200876", "CSE-AIML", "ALL", null, false));
-        list.add(entry(cls, "FRIDAY", 5, "12:30-13:30", null, "LUNCH BREAK", "Break", null, null, null, "ALL", null, true));
-        list.add(entry(cls, "FRIDAY", 6, "13:30-14:20", "BCS 301", "DATA STRUCTURE", "Theory", "ARPITA SINGH", "200876", "CSE-AIML", "ALL", null, false));
-        list.add(entry(cls, "FRIDAY", 7, "14:20-15:10", "BCS 302", "COA", "Theory", "SHIVAM CHAUDHARY", "201147", "ECE", "ALL", null, false));
-        list.add(entry(cls, "FRIDAY", 8, "15:10-16:00", "BAS 303", "MATH IV", "Theory", "PRIYANKA KUMARI", "200432", "ASH", "ALL", null, false));
-        list.add(entry(cls, "FRIDAY", 9, "16:00-16:50", "BCS 303", "DSTL", "Theory", "NEERAJ KUMAR", "200087", "CSE-AIML", "ALL", null, false));
-
-        timeTableRepository.saveAll(list);
-    }
-
-    private TimeTableEntry entry(CollegeClass cls, String day, int slotIndex, String timeSlot,
-                                 String code, String name, String type, String teacherName,
-                                 String empCode, String dept, String groupType, String splitDisplay, boolean isBreak) {
-        return TimeTableEntry.builder()
-                .id("tt_" + cls.getId() + "_" + day.toLowerCase() + "_" + slotIndex)
-                .collegeClass(cls)
-                .dayOfWeek(day)
-                .slotIndex(slotIndex)
-                .timeSlot(timeSlot)
-                .subjectCode(code)
-                .subjectName(name)
-                .subjectType(type)
-                .teacherName(teacherName)
-                .employeeCode(empCode)
-                .department(dept)
-                .groupType(groupType)
-                .splitDisplay(splitDisplay)
-                .isBreak(isBreak)
-                .build();
+        ClassPathResource csvResource = new ClassPathResource("timetable/aiml_e_timetable.csv");
+        try {
+            String csvContent = new String(csvResource.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            timeTableService.importFromCsvContent(cls, csvContent);
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to load timetable CSV resource", e);
+        }
     }
 
     private static final String[][] CSE_AIML_STUDENT_ROSTER = {

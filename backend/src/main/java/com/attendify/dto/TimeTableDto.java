@@ -59,4 +59,16 @@ public class TimeTableDto {
         private List<EntryDto> entries;
         private List<DirectoryItemDto> directory;
     }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ImportResponse {
+        private String classId;
+        private String className;
+        private int importedCount;
+        private String message;
+        private ResponseDto timetable;
+    }
 }

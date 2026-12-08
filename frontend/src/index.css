@@ -5,55 +5,55 @@
   --font-display: "Bricolage Grotesque", "Manrope", ui-sans-serif, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", monospace;
 
-  --color-brand-50: #f1f4ff;
-  --color-brand-100: #e4eaff;
-  --color-brand-200: #cdd9fe;
-  --color-brand-300: #aabdfc;
-  --color-brand-400: #8298f8;
-  --color-brand-500: #5f74f0;
-  --color-brand-600: #4354e4;
-  --color-brand-700: #3542c9;
-  --color-brand-800: #2e37a0;
-  --color-brand-900: #2a327e;
-  --color-brand-950: #1a1e4b;
+  --color-brand-50: #effbfc;
+  --color-brand-100: #d6f3f6;
+  --color-brand-200: #b2e7ee;
+  --color-brand-300: #7dd4e1;
+  --color-brand-400: #41b7cc;
+  --color-brand-500: #1499ad;
+  --color-brand-600: #0d7a8c;
+  --color-brand-700: #106373;
+  --color-brand-800: #14525f;
+  --color-brand-900: #154551;
+  --color-brand-950: #082c36;
 
-  --color-night-600: #2c3766;
-  --color-night-700: #212a52;
-  --color-night-800: #161d3d;
-  --color-night-900: #0f142e;
-  --color-night-950: #0a0e22;
+  --color-night-600: #1d4955;
+  --color-night-700: #153741;
+  --color-night-800: #0f2b33;
+  --color-night-900: #0b2228;
+  --color-night-950: #06161a;
 
-  --color-paper: #f4f6fb;
+  --color-paper: #f2f6f8;
 
-  --color-ok-50: #e9f9f1;
-  --color-ok-100: #d0f2e1;
-  --color-ok-200: #a7e5c8;
-  --color-ok-300: #6fd3a7;
-  --color-ok-400: #37bb84;
-  --color-ok-500: #17a56b;
-  --color-ok-600: #0f8a58;
-  --color-ok-700: #0d6f49;
-  --color-ok-800: #0d583c;
+  --color-ok-50: #ecfdf5;
+  --color-ok-100: #d1fae5;
+  --color-ok-200: #a7f3d0;
+  --color-ok-300: #6ee7b7;
+  --color-ok-400: #34d399;
+  --color-ok-500: #059669;
+  --color-ok-600: #047857;
+  --color-ok-700: #065f46;
+  --color-ok-800: #064e3b;
 
-  --color-warn-50: #fdf3e3;
-  --color-warn-100: #fbe5c2;
-  --color-warn-200: #f7d194;
-  --color-warn-300: #f2b75e;
-  --color-warn-400: #ed9d2d;
-  --color-warn-500: #e88a10;
-  --color-warn-600: #c97107;
-  --color-warn-700: #a35a08;
-  --color-warn-800: #85490d;
+  --color-warn-50: #fffbeb;
+  --color-warn-100: #fef3c7;
+  --color-warn-200: #fde68a;
+  --color-warn-300: #fcd34d;
+  --color-warn-400: #fbbf24;
+  --color-warn-500: #d97706;
+  --color-warn-600: #b45309;
+  --color-warn-700: #92400e;
+  --color-warn-800: #78350f;
 
-  --color-bad-50: #fdeef0;
-  --color-bad-100: #fbdce0;
-  --color-bad-200: #f7bcc4;
-  --color-bad-300: #f193a0;
-  --color-bad-400: #ea6577;
-  --color-bad-500: #e23d4e;
-  --color-bad-600: #c22b3c;
-  --color-bad-700: #9e2333;
-  --color-bad-800: #84202e;
+  --color-bad-50: #fff1f2;
+  --color-bad-100: #ffe4e6;
+  --color-bad-200: #fecdd3;
+  --color-bad-300: #fda4af;
+  --color-bad-400: #fb7185;
+  --color-bad-500: #e11d48;
+  --color-bad-600: #be123c;
+  --color-bad-700: #9f1239;
+  --color-bad-800: #881337;
 }
 
 html {
@@ -77,13 +77,13 @@ body {
   background: transparent;
 }
 *::-webkit-scrollbar-thumb {
-  background: #c8d0e0;
+  background: #bfd0d8;
   border-radius: 8px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 *::-webkit-scrollbar-thumb:hover {
-  background: #9aa7c4;
+  background: #8da7b4;
   background-clip: content-box;
   border: 2px solid transparent;
   border-radius: 8px;
@@ -110,7 +110,7 @@ body {
   transition: background-color 0.15s ease;
 }
 .tbl tbody tr:hover {
-  background-color: #f6f8fe;
+  background-color: #f1f8fa;
 }
 .tbl tbody tr:last-child td {
   border-bottom: none;
@@ -118,7 +118,7 @@ body {
 
 /* ---------- surfaces & patterns ---------- */
 .dot-grid {
-  background-image: radial-gradient(circle, #c4cde4 1px, transparent 1px);
+  background-image: radial-gradient(circle, #bdd0d8 1px, transparent 1px);
   background-size: 22px 22px;
 }
 .night-grid {
@@ -129,15 +129,15 @@ body {
 }
 .hero-mesh {
   background-image:
-    radial-gradient(at 15% 18%, rgba(67, 84, 228, 0.12) 0px, transparent 52%),
-    radial-gradient(at 88% 12%, rgba(23, 165, 107, 0.08) 0px, transparent 45%),
-    radial-gradient(at 70% 82%, rgba(95, 116, 240, 0.09) 0px, transparent 50%);
+    radial-gradient(at 15% 18%, rgba(13, 122, 140, 0.12) 0px, transparent 52%),
+    radial-gradient(at 88% 12%, rgba(5, 150, 105, 0.08) 0px, transparent 45%),
+    radial-gradient(at 70% 82%, rgba(20, 153, 173, 0.09) 0px, transparent 50%);
 }
 .night-banner {
   background-color: var(--color-night-900);
   background-image:
-    radial-gradient(at 92% 15%, rgba(67, 84, 228, 0.28) 0px, transparent 52%),
-    radial-gradient(at 10% 95%, rgba(23, 165, 107, 0.14) 0px, transparent 46%),
+    radial-gradient(at 92% 15%, rgba(20, 153, 173, 0.26) 0px, transparent 52%),
+    radial-gradient(at 10% 95%, rgba(5, 150, 105, 0.14) 0px, transparent 46%),
     linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
@@ -186,7 +186,7 @@ body {
 .live-dot { animation: pulseDot 1.6s ease-in-out infinite; }
 
 .skeleton {
-  background: linear-gradient(90deg, #eceff6 25%, #f6f8fc 50%, #eceff6 75%);
+  background: linear-gradient(90deg, #e5eef2 25%, #f2f7f9 50%, #e5eef2 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }

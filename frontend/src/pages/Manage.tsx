@@ -69,7 +69,10 @@ function StudentForm({ initial, isEdit, onClose, onSaved }: {
   const { data: classes } = useLoad(() => api.classes.list(token));
   const [f, setF] = useState({
     name: initial?.name ?? "", enrollmentNo: initial?.enrollmentNo ?? "", email: initial?.email ?? "",
-    password: "", phone: initial?.phone ?? "", branch: initial?.branch ?? "CSE",
+    password: "", phone: initial?.phone ?? "",
+    parentName: initial?.parentName ?? "", parentPhone: initial?.parentPhone ?? "",
+    parentAlertChannel: initial?.parentAlertChannel ?? "BOTH",
+    branch: initial?.branch ?? "CSE",
     semester: initial?.semester ?? 3, section: initial?.section ?? "A", classId: initial?.classId ?? "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -114,6 +117,18 @@ function StudentForm({ initial, isEdit, onClose, onSaved }: {
           <Input type="password" value={f.password} error={!!errors.password} onChange={(e) => set("password", e.target.value)} placeholder="••••••••" />
         </Field>
         <Field label="Phone" required error={errors.phone}><Input value={f.phone} error={!!errors.phone} onChange={(e) => set("phone", e.target.value)} placeholder="98XXXXXXXX" /></Field>
+        <Field label="Parent / Guardian Name"><Input value={f.parentName} onChange={(e) => set("parentName", e.target.value)} placeholder="e.g. Rajesh Kumar" /></Field>
+        <Field label="Parent Phone (SMS / Call)" hint="Used for AI absence alerts">
+          <Input value={f.parentPhone} onChange={(e) => set("parentPhone", e.target.value)} placeholder="+91 98XXXXXXXX" />
+        </Field>
+        <Field label="Parent Alert Channel">
+          <Select value={f.parentAlertChannel} onChange={(e) => set("parentAlertChannel", e.target.value)}>
+            <option value="BOTH">SMS + Voice Call</option>
+            <option value="SMS">SMS Only</option>
+            <option value="CALL">Voice Call Only</option>
+            <option value="NONE">Disabled</option>
+          </Select>
+        </Field>
         <Field label="Branch" required error={errors.branch}>
           <Select value={f.branch} onChange={(e) => set("branch", e.target.value)}>{BRANCHES.map((b) => <option key={b}>{b}</option>)}</Select>
         </Field>

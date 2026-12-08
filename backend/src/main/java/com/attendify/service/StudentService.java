@@ -5,6 +5,7 @@ import com.attendify.dto.StudentRequest;
 import com.attendify.entity.AppUser;
 import com.attendify.entity.CollegeClass;
 import com.attendify.entity.Student;
+import com.attendify.enums.AlertChannel;
 import com.attendify.enums.AttendanceStatus;
 import com.attendify.enums.Role;
 import com.attendify.exception.ApiException;
@@ -69,6 +70,9 @@ public class StudentService {
                 .name(payload.getName().trim())
                 .email(payload.getEmail().trim().toLowerCase())
                 .phone(payload.getPhone().trim())
+                .parentName(payload.getParentName() != null ? payload.getParentName().trim() : null)
+                .parentPhone(payload.getParentPhone() != null ? payload.getParentPhone().trim() : null)
+                .parentAlertChannel(payload.getParentAlertChannel() != null ? payload.getParentAlertChannel() : AlertChannel.BOTH)
                 .branch(payload.getBranch())
                 .semester(payload.getSemester())
                 .section(payload.getSection().toUpperCase())
@@ -97,6 +101,9 @@ public class StudentService {
         student.setEnrollmentNo(payload.getEnrollmentNo().trim().toUpperCase());
         student.setEmail(payload.getEmail().trim().toLowerCase());
         student.setPhone(payload.getPhone().trim());
+        if (payload.getParentName() != null) student.setParentName(payload.getParentName().trim());
+        if (payload.getParentPhone() != null) student.setParentPhone(payload.getParentPhone().trim());
+        if (payload.getParentAlertChannel() != null) student.setParentAlertChannel(payload.getParentAlertChannel());
         if (payload.getBranch() != null) student.setBranch(payload.getBranch());
         if (payload.getSemester() != null) student.setSemester(payload.getSemester());
         if (payload.getSection() != null) student.setSection(payload.getSection().toUpperCase());
@@ -204,6 +211,10 @@ public class StudentService {
                 .name(s.getName())
                 .email(s.getEmail())
                 .phone(s.getPhone())
+                .parentName(s.getParentName())
+                .parentPhone(s.getParentPhone())
+                .parentAlertChannel(s.getParentAlertChannel() != null ? s.getParentAlertChannel() : AlertChannel.BOTH)
+                .faceEnrolled(s.getFaceDescriptorJson() != null && !s.getFaceDescriptorJson().isBlank())
                 .branch(s.getBranch())
                 .semester(s.getSemester())
                 .section(s.getSection())

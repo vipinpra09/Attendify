@@ -4,6 +4,7 @@
 
 export type Role = "ADMIN" | "TEACHER" | "STUDENT";
 export type AttendanceStatus = "PRESENT" | "ABSENT";
+export type AlertChannel = "SMS" | "CALL" | "BOTH" | "NONE";
 
 export const MIN_ATTENDANCE = 75; // default minimum attendance threshold (%)
 export const TOKEN_KEY = "attendify_token";
@@ -37,6 +38,10 @@ export interface Student {
   name: string;
   email: string;
   phone: string;
+  parentName?: string;
+  parentPhone?: string;
+  parentAlertChannel?: AlertChannel;
+  faceEnrolled?: boolean;
   branch: string;
   semester: number;
   section: string;
@@ -304,6 +309,114 @@ export interface TimeTableResponse {
   registrationDate: string;
   entries: TimeTableEntryDto[];
   directory: TimeTableDirectoryDto[];
+}
+
+export interface TimeTableImportResponse {
+  classId: string;
+  className: string;
+  importedCount: number;
+  message: string;
+  timetable: TimeTableResponse;
+}
+
+export interface SmartAttendanceConfig {
+  id: string;
+  enabled: boolean;
+  graceMinutesAfterStart: number;
+  defaultAlertChannel: AlertChannel;
+  autoMarkAbsent: boolean;
+  autoCreateNotice: boolean;
+  timezone: string;
+  twilioConfigured: boolean;
+  updatedAt: string;
+}
+
+export interface StudentFaceItem {
+  studentId: string;
+  enrollmentNo: string;
+  name: string;
+  parentName?: string;
+  parentPhone?: string;
+  parentAlertChannel: AlertChannel;
+  faceEnrolled: boolean;
+  faceRegisteredAt?: string;
+  descriptor?: number[];
+}
+
+export interface CameraDetectionLogItem {
+  id: string;
+  studentId: string;
+  enrollmentNo: string;
+  studentName: string;
+  classId: string;
+  date: string;
+  slotIndex: number;
+  timeSlot: string;
+  subjectCode?: string;
+  confidence: number;
+  detectedAt: string;
+}
+
+export interface ParentAlertLogItem {
+  id: string;
+  studentId: string;
+  enrollmentNo: string;
+  studentName: string;
+  parentName?: string;
+  classId: string;
+  className: string;
+  date: string;
+  slotIndex: number;
+  timeSlot: string;
+  subjectCode?: string;
+  subjectName?: string;
+  channel: "SMS" | "CALL";
+  recipientPhone: string;
+  message: string;
+  status: "SENT" | "SIMULATED" | "FAILED";
+  providerSid?: string;
+  errorMessage?: string;
+  createdAt: string;
+}
+
+export interface SlotSummaryItem {
+  slotIndex: number;
+  timeSlot: string;
+  subjectCode?: string;
+  subjectName?: string;
+  teacherName?: string;
+  isBreak: boolean;
+  activeNow: boolean;
+  graceElapsed: boolean;
+  detectedCount: number;
+}
+
+export interface SmartAttendanceStatus {
+  classId: string;
+  className: string;
+  date: string;
+  dayOfWeek: string;
+  currentTime: string;
+  activeSlotIndex: number | null;
+  totalStudents: number;
+  enrolledFaces: number;
+  detectedInActiveSlot: number;
+  config: SmartAttendanceConfig;
+  todaySlots: SlotSummaryItem[];
+  recentDetections: CameraDetectionLogItem[];
+}
+
+export interface SmartEvaluateResponse {
+  classId: string;
+  date: string;
+  slotIndex: number;
+  subjectName: string;
+  totalStudents: number;
+  detectedCount: number;
+  absentCount: number;
+  noticesCreated: number;
+  alertsTriggered: number;
+  alerts: ParentAlertLogItem[];
 }
 
 /* =========================================================
