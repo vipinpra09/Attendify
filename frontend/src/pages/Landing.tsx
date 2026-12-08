@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ArrowRight, BarChart3, Bell, CalendarDays, Camera, CheckCircle2,
-  LogIn, Play, Rocket, ShieldCheck, Sparkles, Star, TrendingUp,
-  Trophy, UserCheck, Zap,
+  ArrowRight, BarChart3, Bell, Building2, CalendarDays, Camera, Check,
+  CheckCircle2, Copy, GraduationCap, Layers, LogIn, Mail, Play, Rocket,
+  ShieldCheck, Sparkles, Star, TrendingUp, Trophy, UserCheck, Users, Zap,
 } from "lucide-react";
 import { Button, Logo, cn } from "../components/ui";
 import { useAuth, homeFor } from "../lib/auth";
+
+const CONTACT_EMAIL = "vipinpra7348.work@gmail.com";
 
 const HERO_FEATURES = [
   {
@@ -53,12 +55,74 @@ const STEPS = [
   },
 ];
 
+type PortalKey = "ADMIN" | "TEACHER" | "STUDENT";
+
+const PORTALS: Record<
+  PortalKey,
+  {
+    label: string;
+    badge: string;
+    title: string;
+    desc: string;
+    points: string[];
+    metrics: { label: string; value: string }[];
+  }
+> = {
+  ADMIN: {
+    label: "Admin Console",
+    badge: "Institution Command Center",
+    title: "Full visibility across every class, timetable & AI camera feed.",
+    desc: "Manage students, faculty, parent contacts, CSV timetables, and automated SMS/Voice alerts from one unified workspace.",
+    points: [
+      "Import & export class timetables via CSV in seconds",
+      "Real-time AI camera detection & parent absence alerts",
+      "75% low-attendance radar with CSV compliance exports",
+    ],
+    metrics: [
+      { label: "Active Classes", value: "12+" },
+      { label: "AI Face Match", value: "99.2%" },
+      { label: "Alert Channels", value: "SMS · Call" },
+    ],
+  },
+  TEACHER: {
+    label: "Faculty Portal",
+    badge: "Smart Classroom Workflow",
+    title: "Mark attendance in seconds or let AI Camera handle it.",
+    desc: "Run live webcam recognition during your scheduled lecture slot, review attendance history, and broadcast class notices.",
+    points: [
+      "Duplicate-proof session marking with instant summaries",
+      "One-click face enrollment from webcam or student photo",
+      "Targeted notices for individual students or whole sections",
+    ],
+    metrics: [
+      { label: "Session Speed", value: "< 15s" },
+      { label: "Auto Notices", value: "Enabled" },
+      { label: "Reports", value: "CSV / PDF" },
+    ],
+  },
+  STUDENT: {
+    label: "Student Portal",
+    badge: "75% Eligibility Tracker",
+    title: "Know where you stand in every subject at a glance.",
+    desc: "Check your subject-wise attendance percentage, daily lecture timetable, and official campus notices anytime.",
+    points: [
+      "Live 75% threshold indicator & classes-needed calculator",
+      "Full weekly timetable with faculty & lab group details",
+      "Instant alerts when an absence notice is issued",
+    ],
+    metrics: [
+      { label: "Policy Target", value: "75%" },
+      { label: "Timetable Sync", value: "Live" },
+      { label: "History Access", value: "24/7" },
+    ],
+  },
+};
+
 function StudentPhoneMockup() {
   return (
     <div className="relative mx-auto w-[250px] sm:w-[270px] -rotate-2 hover:rotate-0 transition-transform duration-500">
       <div className="rounded-[34px] bg-[#0f172a] p-2.5 shadow-[0_30px_70px_-18px_rgba(15,23,42,0.45)] ring-1 ring-slate-800">
         <div className="rounded-[26px] bg-white overflow-hidden">
-          {/* Status bar */}
           <div className="bg-[#1d4ed8] px-4 pt-2.5 pb-4 text-white">
             <div className="flex items-center justify-between text-[10px] font-bold opacity-85 mb-2">
               <span>9:41</span>
@@ -73,7 +137,6 @@ function StudentPhoneMockup() {
               <p className="text-[10.5px] text-slate-400 font-medium">Here&apos;s your attendance summary</p>
             </div>
 
-            {/* Donut card */}
             <div className="rounded-2xl bg-white border border-slate-200/80 p-3.5 flex flex-col items-center shadow-2xs">
               <div className="relative w-24 h-24 grid place-items-center">
                 <svg viewBox="0 0 96 96" className="w-24 h-24 -rotate-90">
@@ -97,7 +160,6 @@ function StudentPhoneMockup() {
               </div>
             </div>
 
-            {/* Mini stats */}
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-xl bg-white border border-slate-200/80 p-2.5">
                 <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400">
@@ -125,6 +187,8 @@ export default function Landing() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [activeNav, setActiveNav] = useState("Home");
+  const [portal, setPortal] = useState<PortalKey>("ADMIN");
+  const [copied, setCopied] = useState(false);
 
   const go = () => navigate(user ? homeFor(user.role) : "/login");
 
@@ -133,6 +197,18 @@ export default function Landing() {
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: "smooth" });
   };
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(CONTACT_EMAIL);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+    } catch {
+      window.location.href = `mailto:${CONTACT_EMAIL}`;
+    }
+  };
+
+  const currentPortal = PORTALS[portal];
 
   return (
     <div className="min-h-screen bg-[#f6f9ff] text-[#0f172a] relative overflow-x-clip">
@@ -154,7 +230,8 @@ export default function Landing() {
               { label: "Home", id: "home" },
               { label: "Features", id: "features" },
               { label: "How It Works", id: "how-it-works" },
-              { label: "Contact", id: "footer" },
+              { label: "Portals", id: "portals" },
+              { label: "Contact", id: "contact" },
             ].map((item) => (
               <button
                 key={item.label}
@@ -210,7 +287,7 @@ export default function Landing() {
             </h1>
 
             <p className="text-[15.5px] leading-relaxed text-slate-600 max-w-md">
-              Attendify helps you track your attendance, get instant notifications and stay updated — all in one place.
+              Attendify helps you track your attendance, get AI camera alerts, notify parents automatically, and stay updated — all in one place.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -232,7 +309,6 @@ export default function Landing() {
               </Button>
             </div>
 
-            {/* Social Proof Strip */}
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <div className="flex -space-x-2">
                 {["VK", "AS", "PS", "RG"].map((av, idx) => (
@@ -266,7 +342,6 @@ export default function Landing() {
             </div>
           </div>
 
-          {/* Hero Visual with Student Photo & Floating Cards */}
           <div className="lg:col-span-7 relative">
             <div className="relative rounded-[28px] overflow-hidden shadow-[0_28px_70px_-22px_rgba(37,99,235,0.28)] border border-white/80 bg-[#e9f1ff]">
               <img
@@ -279,7 +354,6 @@ export default function Landing() {
                 aria-hidden
               />
 
-              {/* Floating Card 1: 92% Overall Attendance */}
               <div className="hidden sm:flex items-center gap-3 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/80 px-4 py-3 shadow-[0_16px_36px_-10px_rgba(15,23,42,0.18)] absolute top-14 left-5">
                 <span className="grid place-items-center w-9 h-9 rounded-xl bg-blue-50 text-blue-600">
                   <CalendarDays className="w-5 h-5" />
@@ -291,7 +365,6 @@ export default function Landing() {
                 <TrendingUp className="w-4 h-4 text-emerald-500 ml-1" />
               </div>
 
-              {/* Floating Card 2: All Good! */}
               <div className="hidden sm:flex items-center gap-3 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/80 px-4 py-2.5 shadow-[0_16px_36px_-10px_rgba(15,23,42,0.18)] absolute bottom-12 left-8">
                 <span className="grid place-items-center w-8 h-8 rounded-full bg-emerald-500 text-white">
                   <CheckCircle2 className="w-4.5 h-4.5" />
@@ -302,7 +375,6 @@ export default function Landing() {
                 </div>
               </div>
 
-              {/* Floating Card 3: Attendance Updated! */}
               <div className="hidden md:flex items-center gap-3 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/80 px-4 py-2.5 shadow-[0_16px_36px_-10px_rgba(15,23,42,0.18)] absolute top-12 right-5">
                 <span className="relative grid place-items-center w-8 h-8 rounded-xl bg-blue-50 text-blue-600">
                   <Bell className="w-4.5 h-4.5" />
@@ -338,7 +410,7 @@ export default function Landing() {
       </section>
 
       {/* How It Works Section with Phone Mockup */}
-      <section id="how-it-works" className="relative max-w-7xl mx-auto px-4 sm:px-8 py-10 pb-16">
+      <section id="how-it-works" className="relative max-w-7xl mx-auto px-4 sm:px-8 py-10">
         <div className="grid lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-4 flex justify-center">
             <StudentPhoneMockup />
@@ -378,10 +450,158 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* Interactive Role Portals Showcase */}
+      <section id="portals" className="relative max-w-7xl mx-auto px-4 sm:px-8 py-12">
+        <div className="rounded-3xl bg-white border border-slate-200/80 p-6 sm:p-10 shadow-[0_18px_48px_-20px_rgba(15,23,42,0.10)]">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-wider text-blue-600">
+                <Layers className="w-3.5 h-3.5" /> Built For Every Campus Role
+              </span>
+              <h2 className="font-display font-extrabold text-[1.65rem] sm:text-[2rem] text-[#0f172a] mt-1">
+                One Platform, Three Tailored Portals
+              </h2>
+            </div>
+
+            <div className="inline-flex items-center gap-1.5 p-1 rounded-xl bg-slate-100/90 border border-slate-200/80 w-fit">
+              {(["ADMIN", "TEACHER", "STUDENT"] as PortalKey[]).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setPortal(key)}
+                  className={cn(
+                    "px-4 py-2 rounded-lg text-[12.5px] font-bold transition-all cursor-pointer",
+                    portal === key
+                      ? "bg-[#2563eb] text-white shadow-xs"
+                      : "text-slate-600 hover:text-[#0f172a]",
+                  )}
+                >
+                  {PORTALS[key].label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid lg:grid-cols-12 gap-8 items-center pt-7">
+            <div className="lg:col-span-7 space-y-4">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 text-blue-700 px-3 py-1 text-[11.5px] font-bold">
+                {currentPortal.badge}
+              </span>
+              <h3 className="font-display font-extrabold text-[1.45rem] sm:text-[1.75rem] text-[#0f172a] leading-snug">
+                {currentPortal.title}
+              </h3>
+              <p className="text-[14.5px] text-slate-600 leading-relaxed">{currentPortal.desc}</p>
+              <ul className="space-y-2.5 pt-1">
+                {currentPortal.points.map((pt) => (
+                  <li key={pt} className="flex items-start gap-2.5 text-[13.5px] font-semibold text-slate-700">
+                    <CheckCircle2 className="w-4.5 h-4.5 text-emerald-500 shrink-0 mt-0.5" />
+                    <span>{pt}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="lg:col-span-5 space-y-4">
+              <div className="grid grid-cols-3 gap-3">
+                {currentPortal.metrics.map((m) => (
+                  <div key={m.label} className="rounded-2xl bg-[#f8fbff] border border-blue-100/80 p-4 text-center">
+                    <p className="font-display font-extrabold text-[1.25rem] text-[#2563eb]">{m.value}</p>
+                    <p className="text-[11px] font-semibold text-slate-500 mt-1">{m.label}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="rounded-2xl bg-gradient-to-r from-[#132240] to-[#1e3a8a] p-5 text-white flex items-center justify-between gap-4">
+                <div>
+                  <p className="font-display font-bold text-[15px]">Try {currentPortal.label} Live</p>
+                  <p className="text-[12px] text-blue-200 mt-0.5">Instant demo access with pre-seeded data</p>
+                </div>
+                <Button
+                  size="sm"
+                  onClick={go}
+                  className="rounded-xl bg-white text-[#1d4ed8] hover:bg-blue-50 font-bold shrink-0"
+                >
+                  Launch <ArrowRight className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Contact & CTA Section */}
+      <section id="contact" className="relative max-w-7xl mx-auto px-4 sm:px-8 pb-16">
+        <div className="rounded-3xl bg-gradient-to-r from-[#132240] via-[#172c56] to-[#1d4ed8] p-7 sm:p-10 text-white shadow-[0_24px_60px_-20px_rgba(19,34,64,0.55)] grid lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 border border-white/15 px-3 py-1 text-[11.5px] font-bold text-blue-100">
+              <Building2 className="w-3.5 h-3.5" /> Contact &amp; Institution Onboarding
+            </span>
+            <h2 className="font-display font-extrabold text-[1.75rem] sm:text-[2.25rem] leading-tight">
+              Have Questions or Want Attendify for Your Campus?
+            </h2>
+            <p className="text-[14.5px] text-blue-100/90 max-w-xl">
+              Reach out directly for custom college deployments, AI camera setup, or Twilio SMS/Voice parent alert integration.
+            </p>
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <Button
+                onClick={go}
+                className="rounded-xl bg-white text-[#1d4ed8] hover:bg-blue-50 font-bold px-5 py-2.5"
+              >
+                <Users className="w-4 h-4" />
+                {user ? "Open Dashboard" : "Get Started Free"}
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+              <a
+                href={`mailto:${CONTACT_EMAIL}`}
+                className="inline-flex items-center gap-2 rounded-xl bg-white/12 hover:bg-white/20 border border-white/20 px-4 py-2.5 text-[13.5px] font-bold text-white transition-colors"
+              >
+                <Mail className="w-4 h-4" />
+                {CONTACT_EMAIL}
+              </a>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5">
+            <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-5 space-y-3">
+              <div className="flex items-center gap-3">
+                <span className="grid place-items-center w-10 h-10 rounded-xl bg-blue-500/30 text-white border border-white/15">
+                  <GraduationCap className="w-5 h-5" />
+                </span>
+                <div>
+                  <p className="text-[11.5px] font-bold uppercase tracking-wider text-blue-200">Direct Contact Email</p>
+                  <p className="font-display font-bold text-[15px] text-white break-all">{CONTACT_EMAIL}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => void copyEmail()}
+                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-white text-[#0f172a] hover:bg-blue-50 py-2 px-3 text-[12.5px] font-bold transition-colors cursor-pointer"
+                >
+                  {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                  {copied ? "Email Copied!" : "Copy Email"}
+                </button>
+                <a
+                  href={`mailto:${CONTACT_EMAIL}?subject=Attendify%20Campus%20Inquiry`}
+                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white py-2 px-3 text-[12.5px] font-bold transition-colors"
+                >
+                  <Mail className="w-4 h-4" /> Send Email
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Footer */}
-      <footer id="footer" className="border-t border-slate-200/80 bg-white/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 flex flex-wrap items-center justify-between gap-3 text-[12.5px] font-semibold text-slate-500">
+      <footer id="footer" className="border-t border-slate-200/80 bg-white/85">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 flex flex-wrap items-center justify-between gap-4 text-[12.5px] font-semibold text-slate-500">
           <Logo />
+          <a
+            href={`mailto:${CONTACT_EMAIL}`}
+            className="inline-flex items-center gap-1.5 text-slate-600 hover:text-blue-600 transition-colors"
+          >
+            <Mail className="w-3.5 h-3.5" /> {CONTACT_EMAIL}
+          </a>
           <span>Smarter Attendance for a Better Tomorrow · © {new Date().getFullYear()} Attendify</span>
         </div>
       </footer>
