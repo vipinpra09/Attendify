@@ -31,14 +31,13 @@ export const cn = (...parts: (string | false | null | undefined)[]): string =>
 export function Logo({ dark = false, compact = false }: { dark?: boolean; compact?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5 select-none">
-      <span className="grid place-items-center w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 shadow-[0_6px_16px_-3px_rgba(67,84,228,0.55)] ring-1 ring-white/20 relative overflow-hidden">
-        <svg viewBox="0 0 24 24" className="w-5 h-5 relative z-10" fill="none" stroke="white" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M4.5 13.2l4.6 4.6L19.5 7.4" />
-        </svg>
-        <span className="absolute -right-1.5 -top-1.5 w-4 h-4 rounded-full bg-brand-200/45 blur-[1px]" />
-      </span>
+      <img
+        src="/attendify-logo.jpg"
+        alt="Attendify logo"
+        className="w-9 h-9 rounded-xl object-cover shadow-[0_6px_16px_-3px_rgba(37,99,235,0.45)] ring-1 ring-white/25 shrink-0"
+      />
       {!compact && (
-        <span className={cn("font-display font-bold text-[1.2rem] leading-none tracking-tight", dark ? "text-white" : "text-night-900")}>
+        <span className={cn("font-display font-bold text-[1.22rem] leading-none tracking-tight", dark ? "text-white" : "text-night-900")}>
           Attend<span className={dark ? "text-brand-400" : "text-brand-600"}>ify</span>
         </span>
       )}
