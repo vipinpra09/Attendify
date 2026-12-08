@@ -22,6 +22,7 @@ export async function ensureSeeded(): Promise<void> {
       await ensureSmartSchema();
       await seedIfEmpty();
       await ensureDefaultTimeTable();
+      await ensureDemoRosterAndFaces();
     })().catch((err) => {
       seedPromise = null;
       throw err;
@@ -93,6 +94,87 @@ async function ensureDefaultTimeTable(): Promise<void> {
       const parsed = parseTimeTableCsv("c_aiml_e", DEFAULT_AIML_E_CSV);
       await saveTimeTableEntries(pool, "c_aiml_e", parsed);
     }
+  }
+}
+
+function demoFaceDescriptor(seedIdx: number): string {
+  const vec: number[] = [];
+  let normSq = 0;
+  for (let i = 0; i < 128; i++) {
+    const val = Math.sin((seedIdx + 1) * 13.37 + i * 0.73) * 0.15;
+    vec.push(val);
+    normSq += val * val;
+  }
+  const norm = Math.sqrt(normSq) || 1;
+  return JSON.stringify(vec.map((v) => Number((v / norm).toFixed(5))));
+}
+
+async function ensureDemoRosterAndFaces(): Promise<void> {
+  const now = new Date().toISOString();
+  const [teacherHash, studentHash] = await Promise.all([
+    bcrypt.hash("teacher123", 10),
+    bcrypt.hash("student123", 10),
+  ]);
+
+  const teachers = [
+    { id: "t_priyanka", name: "Priyanka Kumari", email: "priyanka@attendify.com", dept: "ASH", phone: "9825014706", code: "200432" },
+    { id: "t1", name: "Neha Tomar", email: "teacher@attendify.com", dept: "CSE-AIML", phone: "9825014701", code: "200914" },
+    { id: "t2", name: "Arpita Singh", email: "arpita@attendify.com", dept: "CSE-AIML", phone: "9825014702", code: "200876" },
+    { id: "t3", name: "Shivam Chaudhary", email: "shivam@attendify.com", dept: "ECE", phone: "9825014703", code: "201147" },
+    { id: "t_neeraj", name: "Neeraj Kumar", email: "neeraj@attendify.com", dept: "CSE-AIML", phone: "9825014707", code: "200087" },
+    { id: "t_praveen", name: "Praveen Gautam", email: "praveen@attendify.com", dept: "ME", phone: "9825014708", code: "200045" },
+    { id: "t_nitin", name: "Nitin Kumar Sharma", email: "nitin@attendify.com", dept: "CSE-AIML", phone: "9825014709", code: "200885" },
+    { id: "t_vinish", name: "Vinish Kumar", email: "vinish@attendify.com", dept: "CSE-AIML", phone: "9825014710", code: "200092" },
+  ];
+
+  for (const t of teachers) {
+    await pool.query(
+      `INSERT INTO teachers (id, name, email, department, phone, employee_code, active)
+       VALUES ($1, $2, $3, $4, $5, $6, true) ON CONFLICT (id) DO NOTHING`,
+      [t.id, t.name, t.email, t.dept, t.phone, t.code]
+    );
+    await pool.query(
+      `INSERT INTO users (id, name, email, password_hash, role, person_id, created_at)
+       VALUES ($1, $2, $3, $4, 'TEACHER', $5, $6) ON CONFLICT (id) DO NOTHING`,
+      [`u_${t.id}`, t.name, t.email, teacherHash, t.id, now]
+    );
+  }
+
+  const demoStudents = [
+    { id: "stu0", roll: "2500331530322", name: "VISHAL KUMAR YADAV", email: "student@attendify.com", phone: "9825030322", parentName: "Ramesh Yadav", parentPhone: "+919825090322" },
+    { id: "stu_2500331530301", roll: "2500331530301", name: "AARAV SHARMA", email: "aarav.0301@attendify.com", phone: "9825030301", parentName: "Rajesh Sharma", parentPhone: "+919825090301" },
+    { id: "stu_2500331530302", roll: "2500331530302", name: "ANANYA VERMA", email: "ananya.0302@attendify.com", phone: "9825030302", parentName: "Sunita Verma", parentPhone: "+919825090302" },
+    { id: "stu_2500331530303", roll: "2500331530303", name: "ROHAN GUPTA", email: "rohan.0303@attendify.com", phone: "9825030303", parentName: "Sanjay Gupta", parentPhone: "+919825090303" },
+    { id: "stu_2500331530304", roll: "2500331530304", name: "PRIYA SINGH", email: "priya.0304@attendify.com", phone: "9825030304", parentName: "Mahendra Singh", parentPhone: "+919825090304" },
+    { id: "stu_2500331530305", roll: "2500331530305", name: "VIPIN PRAJAPATI", email: "vipin.0305@attendify.com", phone: "9825030305", parentName: "Dinesh Prajapati", parentPhone: "+919825090305" },
+    { id: "stu_2500331530306", roll: "2500331530306", name: "ISHITA MISHRA", email: "ishita.0306@attendify.com", phone: "9825030306", parentName: "Alok Mishra", parentPhone: "+919825090306" },
+    { id: "stu_2500331530307", roll: "2500331530307", name: "KABIR MEHTA", email: "kabir.0307@attendify.com", phone: "9825030307", parentName: "Vikram Mehta", parentPhone: "+919825090307" },
+    { id: "stu_2500331530308", roll: "2500331530308", name: "SNEHA PATEL", email: "sneha.0308@attendify.com", phone: "9825030308", parentName: "Kiran Patel", parentPhone: "+919825090308" },
+    { id: "stu_2500331530309", roll: "2500331530309", name: "ARJUN TIWARI", email: "arjun.0309@attendify.com", phone: "9825030309", parentName: "Manoj Tiwari", parentPhone: "+919825090309" },
+  ];
+
+  const cls = await pool.query("SELECT id FROM college_classes WHERE id = 'c_aiml_e'");
+  if (!cls.rowCount) return;
+
+  for (let i = 0; i < demoStudents.length; i++) {
+    const st = demoStudents[i]!;
+    const descriptor = demoFaceDescriptor(i);
+    await pool.query(
+      `INSERT INTO students (id, enrollment_no, name, email, phone, parent_name, parent_phone, parent_alert_channel, face_descriptor_json, face_registered_at, branch, semester, section, class_id, active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'BOTH', $8, NOW(), 'CSE-AIML', 3, 'E', 'c_aiml_e', true)
+       ON CONFLICT (id) DO UPDATE SET
+         parent_name = COALESCE(students.parent_name, EXCLUDED.parent_name),
+         parent_phone = COALESCE(students.parent_phone, EXCLUDED.parent_phone),
+         parent_alert_channel = COALESCE(students.parent_alert_channel, 'BOTH'),
+         face_descriptor_json = COALESCE(students.face_descriptor_json, EXCLUDED.face_descriptor_json),
+         face_registered_at = COALESCE(students.face_registered_at, NOW())`,
+      [st.id, st.roll, st.name, st.email, st.phone, st.parentName, st.parentPhone, descriptor]
+    );
+    await pool.query(
+      `INSERT INTO users (id, name, email, password_hash, role, person_id, created_at)
+       VALUES ($1, $2, $3, $4, 'STUDENT', $5, $6) ON CONFLICT (id) DO NOTHING`,
+      [`u_${st.id}`, st.name, st.email, studentHash, st.id, now]
+    );
   }
 }
 

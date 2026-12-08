@@ -1,6 +1,7 @@
 package com.attendify.init;
 
 import com.attendify.entity.*;
+import com.attendify.enums.AlertChannel;
 import com.attendify.enums.AttendanceStatus;
 import com.attendify.enums.NoticeTargetType;
 import com.attendify.enums.Role;
@@ -59,6 +60,7 @@ public class DataInitializer implements CommandLineRunner {
             syncPdfData();
             syncCseAimlStudents();
         }
+        syncDemoParentAndFaces();
     }
 
     @Transactional
@@ -723,6 +725,52 @@ public class DataInitializer implements CommandLineRunner {
             int t = (seed ^ (seed >>> 15)) * (1 | seed);
             t = (t + ((t ^ (t >>> 7)) * (61 | t))) ^ t;
             return Integer.toUnsignedLong(t ^ (t >>> 14)) / 4294967296.0;
+        }
+    }
+
+    private void syncDemoParentAndFaces() {
+        List<Student> students = studentRepository.findByCollegeClass_IdAndActiveTrueOrderByEnrollmentNoAsc("c_aiml_e");
+        int limit = Math.min(10, students.size());
+        List<Student> toSave = new ArrayList<>();
+        for (int i = 0; i < limit; i++) {
+            Student s = students.get(i);
+            boolean changed = false;
+            if (s.getParentName() == null || s.getParentName().isBlank()) {
+                s.setParentName("Parent of " + s.getName().split("\\s+")[0]);
+                changed = true;
+            }
+            if (s.getParentPhone() == null || s.getParentPhone().isBlank()) {
+                String suffix = String.format("%04d", 300 + i);
+                s.setParentPhone("+91982509" + suffix);
+                changed = true;
+            }
+            if (s.getParentAlertChannel() == null) {
+                s.setParentAlertChannel(AlertChannel.BOTH);
+                changed = true;
+            }
+            if (s.getFaceDescriptorJson() == null || s.getFaceDescriptorJson().isBlank()) {
+                double[] vec = new double[128];
+                double normSq = 0;
+                for (int k = 0; k < 128; k++) {
+                    vec[k] = Math.sin((i + 1) * 13.37 + k * 0.73) * 0.15;
+                    normSq += vec[k] * vec[k];
+                }
+                double norm = Math.sqrt(normSq);
+                if (norm == 0) norm = 1;
+                StringBuilder sb = new StringBuilder("[");
+                for (int k = 0; k < 128; k++) {
+                    if (k > 0) sb.append(',');
+                    sb.append(String.format(java.util.Locale.ROOT, "%.5f", vec[k] / norm));
+                }
+                sb.append(']');
+                s.setFaceDescriptorJson(sb.toString());
+                s.setFaceRegisteredAt(Instant.now());
+                changed = true;
+            }
+            if (changed) toSave.add(s);
+        }
+        if (!toSave.isEmpty()) {
+            studentRepository.saveAll(toSave);
         }
     }
 }
