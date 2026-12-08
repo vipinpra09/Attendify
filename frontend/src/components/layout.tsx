@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
-  BarChart3, BookOpen, Calendar, ClipboardCheck, GraduationCap, History, Layers,
-  LayoutDashboard, LogOut, Menu, ScanFace, School, UserRound, Users, X, Bell, AlertTriangle,
-  CalendarDays, CheckCircle2, ArrowUpRight,
+  BarChart3, BookOpen, Calendar, Camera, ClipboardCheck, GraduationCap, History, Layers,
+  LayoutDashboard, LogOut, Menu, ScanFace, School, Search, UserRound, Users, X, Bell, AlertTriangle,
+  CalendarDays, CheckCircle2, ArrowRight, ArrowUpRight,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
@@ -53,19 +53,20 @@ function SidebarContent({ user, onNavigate }: { user: User; onNavigate?: () => v
   const toast = useToast();
   const items = NAV[user.role];
   const hasProfile = user.role === "TEACHER" || user.role === "STUDENT";
+  const canSmartCamera = user.role === "ADMIN" || user.role === "TEACHER";
 
   return (
-    <div className="flex flex-col h-full bg-[#f8faff] border-r border-slate-200/80 relative overflow-hidden">
-      <div className="relative px-5 pt-6 pb-5 border-b border-slate-200/70">
-        <Logo />
-        <p className="mt-2 text-[11.5px] font-medium text-slate-400 leading-snug">
+    <div className="flex flex-col h-full bg-gradient-to-b from-[#132240] via-[#101c36] to-[#0b152a] text-white relative overflow-hidden">
+      <div className="relative px-5 pt-6 pb-4">
+        <Logo dark />
+        <p className="mt-2.5 text-[11.5px] font-medium text-slate-300/80 leading-snug">
           Smart Attendance.
           <br />
           Better Tracking.
         </p>
       </div>
 
-      <nav className="relative flex-1 overflow-y-auto px-3.5 py-4 space-y-1">
+      <nav className="relative flex-1 overflow-y-auto px-3 py-2 space-y-1">
         {items.map((item) => (
           <NavLink
             key={item.to}
@@ -76,8 +77,8 @@ function SidebarContent({ user, onNavigate }: { user: User; onNavigate?: () => v
               cn(
                 "group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13.5px] font-semibold transition-all duration-150",
                 isActive
-                  ? "bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.55)]"
-                  : "text-slate-600 hover:bg-blue-50/75 hover:text-night-900",
+                  ? "bg-gradient-to-r from-[#2563eb] to-[#3b82f6] text-white shadow-[0_6px_18px_-4px_rgba(37,99,235,0.65)]"
+                  : "text-slate-300 hover:bg-white/10 hover:text-white",
               )
             }
           >
@@ -86,7 +87,7 @@ function SidebarContent({ user, onNavigate }: { user: User; onNavigate?: () => v
                 <item.icon
                   className={cn(
                     "w-[18px] h-[18px] shrink-0 transition-transform duration-150",
-                    isActive ? "text-white" : "text-slate-400 group-hover:text-brand-600",
+                    isActive ? "text-white" : "text-slate-400 group-hover:text-white",
                   )}
                 />
                 <span className="truncate">{item.label}</span>
@@ -96,8 +97,36 @@ function SidebarContent({ user, onNavigate }: { user: User; onNavigate?: () => v
         ))}
       </nav>
 
-      <div className="relative p-3.5 border-t border-slate-200/70">
-        <div className="flex items-center gap-2.5 rounded-2xl bg-white border border-slate-200/80 px-3 py-2.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)]">
+      {canSmartCamera && (
+        <div className="px-3 pb-3">
+          <div className="rounded-2xl bg-white/8 border border-white/10 p-3.5 text-center space-y-2">
+            <span className="mx-auto grid place-items-center w-9 h-9 rounded-xl bg-blue-500/20 text-blue-300 border border-blue-400/20">
+              <Camera className="w-5 h-5" />
+            </span>
+            <div>
+              <p className="font-display font-bold text-[12.5px] text-white leading-tight">
+                AI-Powered Monitoring
+              </p>
+              <p className="text-[11px] text-slate-300/80 mt-0.5 leading-snug">
+                Keep your campus safe and disciplined.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate?.();
+                navigate(`/${user.role.toLowerCase()}/smart-attendance`);
+              }}
+              className="w-full inline-flex items-center justify-center gap-1 rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] text-white py-1.5 px-3 text-[11.5px] font-bold transition-colors cursor-pointer"
+            >
+              Learn More <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="relative p-3 border-t border-white/10 bg-[#0a1326]/70">
+        <div className="flex items-center gap-2.5 rounded-xl bg-white/6 border border-white/10 px-3 py-2">
           <button
             type="button"
             disabled={!hasProfile}
@@ -111,12 +140,12 @@ function SidebarContent({ user, onNavigate }: { user: User; onNavigate?: () => v
               hasProfile ? "cursor-pointer group" : "cursor-default",
             )}
           >
-            <span className="grid place-items-center w-9 h-9 rounded-full bg-gradient-to-br from-[#2563eb] to-[#1d4ed8] text-white text-[12.5px] font-bold shrink-0 shadow-xs">
+            <span className="grid place-items-center w-8 h-8 rounded-full bg-white text-[#132240] text-[12px] font-extrabold shrink-0">
               {initials(user.name)}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-bold text-night-900 truncate group-hover:text-brand-600 transition-colors">{user.name}</p>
-              <p className="text-[11px] font-semibold text-slate-400 capitalize">{user.role.toLowerCase()}</p>
+              <p className="text-[12.5px] font-bold text-white truncate group-hover:text-blue-300 transition-colors">{user.name}</p>
+              <p className="text-[10.5px] font-semibold text-slate-400 capitalize">{user.role.toLowerCase()}</p>
             </div>
           </button>
           <button
@@ -125,7 +154,7 @@ function SidebarContent({ user, onNavigate }: { user: User; onNavigate?: () => v
               toast.push("info", "You have been logged out.");
               navigate("/login");
             }}
-            className="p-2 rounded-lg text-slate-400 hover:text-bad-600 hover:bg-bad-50 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             title="Logout"
             aria-label="Logout"
           >
@@ -250,7 +279,6 @@ export function Layout({ title, sub, children, actions }: { title: string; sub?:
   const navigate = useNavigate();
   const location = useLocation();
   const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const firstName = user?.name?.split(" ")[0] ?? "Admin";
 
   if (!user) return null;
 
@@ -276,17 +304,25 @@ export function Layout({ title, sub, children, actions }: { title: string; sub?:
 
       <div className="lg:pl-[240px] flex flex-col min-h-screen">
         <header className="sticky top-0 z-30 bg-[#f5f8fe]/90 backdrop-blur-md border-b border-slate-200/70">
-          <div className="flex items-center gap-3 px-4 sm:px-7 h-[68px] max-w-[1320px] w-full mx-auto">
+          <div className="flex items-center gap-3 px-4 sm:px-7 h-[64px] max-w-[1320px] w-full mx-auto">
             <button onClick={() => setDrawer(true)} className="lg:hidden p-2 -ml-1.5 rounded-xl text-slate-600 hover:bg-white transition-colors" aria-label="Open menu">
               <Menu className="w-5 h-5" />
             </button>
-            <div className="flex-1 min-w-0">
-              <h2 className="font-display font-bold text-[19px] text-night-900 leading-tight truncate">
-                {title === "Admin Dashboard" ? `Welcome back, ${firstName} 👋` : title}
-              </h2>
-              <p className="hidden sm:block text-[12px] font-medium text-slate-500 truncate">
-                {sub ?? "Here's your institution's attendance at a glance."}
-              </p>
+            <div className="flex-1 min-w-0 flex items-center gap-4">
+              {title === "Admin Dashboard" ? (
+                <div className="hidden sm:flex items-center gap-2.5 rounded-xl bg-white border border-slate-200/90 px-3.5 py-2 w-80 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                  <Search className="w-4 h-4 text-slate-400 shrink-0" />
+                  <span className="text-[12.5px] text-slate-400 flex-1 truncate">
+                    Search anything… (e.g. student, subject)
+                  </span>
+                  <span className="text-[10.5px] font-bold text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">⌘K</span>
+                </div>
+              ) : (
+                <div className="min-w-0">
+                  <h2 className="font-display font-bold text-[18px] text-night-900 leading-tight truncate">{title}</h2>
+                  {sub && <p className="hidden sm:block text-[11.5px] font-medium text-slate-500 truncate">{sub}</p>}
+                </div>
+              )}
             </div>
             <div className="flex items-center gap-2.5">
               {user.role === "TEACHER" && location.pathname !== "/teacher/attendance" && (
@@ -297,16 +333,10 @@ export function Layout({ title, sub, children, actions }: { title: string; sub?:
                   <ClipboardCheck className="w-3.5 h-3.5" /> Quick Mark
                 </button>
               )}
+              {(user.role === "ADMIN" || user.role === "TEACHER") && <AlertBell user={user} />}
               <span className="hidden md:inline-flex items-center gap-2 text-[12px] font-semibold text-slate-600 bg-white border border-slate-200/90 rounded-xl px-3.5 py-2 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
                 <Calendar className="w-3.5 h-3.5 text-slate-400" />
                 {today}
-              </span>
-              {(user.role === "ADMIN" || user.role === "TEACHER") && <AlertBell user={user} />}
-              <span
-                className="grid place-items-center w-9 h-9 rounded-full bg-gradient-to-br from-[#2563eb] to-[#1d4ed8] text-white text-[12.5px] font-bold shadow-xs"
-                title={`${user.name} — ${user.role}`}
-              >
-                {initials(user.name)}
               </span>
               {actions}
             </div>
